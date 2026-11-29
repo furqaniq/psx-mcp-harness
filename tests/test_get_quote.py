@@ -9,9 +9,18 @@ from fastmcp import Client
 
 from psx_mcp.models import Quote, SourceRef
 from psx_mcp.server import create_server
+from psx_mcp.sources.base import QuoteSource
+from psx_mcp.sources.http import PoliteHttpClient
+from psx_mcp.sources.psx_portal import PSXPortalSource
+
+pytestmark = pytest.mark.usefixtures("allow_robots")
 
 COMPANY_URL = "https://dps.psx.com.pk/company"
 HTML_FIXTURE = Path(__file__).parent.parent / "fixtures" / "psx_portal" / "company_OGDC.html"
+
+
+async def _no_sleep(_: float) -> None:
+    return None
 
 
 def load_company_html() -> str:
@@ -33,9 +42,13 @@ def mock_company_page(
     )
 
 
-async def call_quote(symbol: str, requested_at: datetime | None = None) -> dict[str, Any]:
+async def call_quote(
+    symbol: str,
+    requested_at: datetime | None = None,
+    quote_source: QuoteSource | None = None,
+) -> dict[str, Any]:
     clock = None if requested_at is None else (lambda: requested_at)
-    async with Client(create_server(clock=clock)) as client:
+    async with Client(create_server(quote_source=quote_source, clock=clock)) as client:
         result = await client.call_tool("get_quote", {"symbol": symbol})
     assert result.structured_content is not None
     return result.structured_content
@@ -139,8 +152,9 @@ async def test_page_for_a_different_symbol_is_not_attributed(
 
 async def test_source_unavailable_returns_typed_error(respx_mock: respx.MockRouter) -> None:
     respx_mock.get(f"{COMPANY_URL}/OGDC").mock(side_effect=httpx.ConnectError("connection refused"))
+    source = PSXPortalSource(http=PoliteHttpClient(sleep=_no_sleep, jitter=lambda: 0.0))
 
-    payload = await call_quote("OGDC")
+    payload = await call_quote("OGDC", quote_source=source)
 
     assert payload["ok"] is False
     assert payload["quote"] is None

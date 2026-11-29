@@ -10,6 +10,8 @@ class ErrorKind(StrEnum):
 
     UNKNOWN_SYMBOL = "unknown_symbol"
     SOURCE_UNAVAILABLE = "source_unavailable"
+    RATE_LIMITED = "rate_limited"
+    ROBOTS_DENIED = "robots_denied"
     PARSE_FAILURE = "parse_failure"
 
 

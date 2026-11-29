@@ -26,13 +26,13 @@ Commands are established by issue 001 and must stay accurate; update this table 
 |---|---|---|---|---|---|---|
 | 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | done | `uv run pytest` — 13 passed | `2921e50` | HTML source client; live OGDC quote verified 2026-11-29 |
 | 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | done | `uv run pytest` — 38 passed | `fee1450` | 100 KSE-100 rows, 100 sectors captured; offline index |
-| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | todo | | | Unblocked by 001 |
+| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | done | `uv run pytest` — 72 passed | pending | 2 min quote TTL, stale-serve, coalescing, robots + backoff; live 5/5 cold calls |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | todo | | | Unblocked by 001 |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | blocked | | | Blocked by 004 |
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | todo | | | Unblocked by 001 |
 | 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | blocked | | | Blocked by 006 |
 | 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | blocked | | | Blocked by 005 |
-| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | blocked | | | Blocked by 003 |
+| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 003 |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
 | 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked by 002 |
 | 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | todo | | | Unblocked by 001 |
@@ -47,7 +47,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 003
+- Next issue: 004
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -59,6 +59,8 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-11-29 — Open gate (issue 010): scraping ToS and Gemini free-tier quotas must be confirmed before production reliance and unattended schedules.
 - 2026-11-29 — Source change: the PSX Data Portal JSON endpoints now return 404 (market-watch, timeseries, symbols). The working source is the server-rendered company page (`/company/<SYMBOL>`), so issue 001 parses that HTML behind the same narrow `QuoteSource` interface. The PRD's "JSON client" decision is superseded for quotes; sector/financials sources must be re-verified in issues 005–007.
 - 2026-11-29 — Issue 001 note: `previous_close` requires PSX's `LDCP` stat; symbols that omit it return `parse_failure` rather than a derived value (no-fabrication policy).
+- 2026-11-29 — Politeness fact for issue 003: `https://dps.psx.com.pk/robots.txt` returns 404, so RFC 9309 treats it as allow-all; only a 200 plain-text robots file may deny paths. The site's legal notice still prohibits redistribution/commercial use of market data — decision deferred to issue 010.
+- 2026-11-29 — HTTP defaults from live measurement (3.3–28s page loads): 20s per-request timeout, 45s per-call deadline, one transport retry, 3 attempts for 429/5xx, keep-alive client closed by the server lifespan.
 
 ## Session log
 
@@ -67,3 +69,4 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | — | setup | `52bc90b` | Preflight, repo created and pushed, scaffold committed |
 | 2026-11-29 | 001 | done | `2921e50` | uv project, FastMCP `get_quote`, typed errors, HTML client + real fixture, 13 tests green |
 | 2026-11-29 | 002 | done | `fee1450` | KSE-100 index fixture, tiered `search_symbol`, 25 new offline tests |
+| 2026-11-29 | 003 | done | pending | TTL cache, stale-serve, coalescing, polite HTTP with robots + backoff, 72 tests |

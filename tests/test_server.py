@@ -20,7 +20,13 @@ async def test_server_exposes_documented_get_quote_tool() -> None:
     assert {"ok", "quote", "error", "meta"} <= set(output_schema["properties"])
 
     documented = json.dumps(output_schema)
-    for kind in ("unknown_symbol", "source_unavailable", "parse_failure"):
+    for kind in (
+        "unknown_symbol",
+        "source_unavailable",
+        "rate_limited",
+        "robots_denied",
+        "parse_failure",
+    ):
         assert kind in documented
 
 

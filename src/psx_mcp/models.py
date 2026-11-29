@@ -48,8 +48,24 @@ class Quote(BaseModel):
     data_timestamp: datetime
 
 
+class CacheStatus(StrEnum):
+    """How a response's data related to the in-memory cache."""
+
+    HIT = "hit"
+    MISS = "miss"
+    STALE = "stale"
+
+
+class CacheInfo(BaseModel):
+    """Cache outcome exposed in response metadata."""
+
+    status: CacheStatus
+    age_seconds: int | None = None
+    ttl_seconds: int | None = None
+
+
 class ResponseMeta(BaseModel):
-    """Freshness, provenance, and disclosure metadata."""
+    """Freshness, provenance, cache, and disclosure metadata."""
 
     source: SourceRef
     fetched_at: datetime
@@ -57,6 +73,7 @@ class ResponseMeta(BaseModel):
     data_age_seconds: int | None = None
     is_stale: bool | None = None
     freshness_note: str | None = None
+    cache: CacheInfo | None = None
     disclaimer: Disclaimer = Disclaimer()
 
 

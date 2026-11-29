@@ -1,12 +1,14 @@
 """FastMCP server entrypoint."""
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated
 
 from fastmcp import FastMCP
 from pydantic import Field
 
+from psx_mcp.cache import AsyncTTLCache
 from psx_mcp.models import QuoteResponse, SymbolSearchResponse
 from psx_mcp.sources.base import QuoteSource
 from psx_mcp.sources.psx_portal import PSXPortalSource
@@ -16,11 +18,23 @@ from psx_mcp.tools import quotes, search
 def create_server(
     quote_source: QuoteSource | None = None,
     clock: Callable[[], datetime] | None = None,
+    cache: AsyncTTLCache | None = None,
 ) -> FastMCP:
-    """Build the MCP server, optionally with an injected source and clock."""
-    mcp = FastMCP("psx-mcp")
-    source = quote_source or PSXPortalSource()
+    """Build the MCP server, optionally with an injected source, clock, and cache."""
     now = clock or (lambda: datetime.now(UTC))
+    source = quote_source or PSXPortalSource()
+    quote_cache = cache if cache is not None else AsyncTTLCache(clock=now)
+
+    @asynccontextmanager
+    async def lifespan(_: FastMCP) -> AsyncIterator[dict[str, object]]:
+        try:
+            yield {}
+        finally:
+            close = getattr(source, "aclose", None)
+            if callable(close):
+                await close()
+
+    mcp = FastMCP("psx-mcp", lifespan=lifespan)
 
     @mcp.tool
     async def get_quote(
@@ -32,12 +46,13 @@ def create_server(
         """Return the last-session quote for one PSX symbol.
 
         Successful responses include price, change, percent change, OHLC,
-        volume, the source's data timestamp, a freshness note, and the
-        not-investment-advice disclaimer. Failures return ``ok=false`` with a
-        machine-readable ``error.kind`` (unknown_symbol, source_unavailable, or
-        parse_failure) instead of a fabricated quote.
+        volume, the source's data timestamp, a freshness note, cache status,
+        and the not-investment-advice disclaimer. Failures return ``ok=false``
+        with a machine-readable ``error.kind`` (unknown_symbol,
+        source_unavailable, rate_limited, robots_denied, or parse_failure)
+        instead of a fabricated quote.
         """
-        return await quotes.get_quote(source, symbol, requested_at=now())
+        return await quotes.get_quote(source, symbol, requested_at=now(), cache=quote_cache)
 
     @mcp.tool
     async def search_symbol(

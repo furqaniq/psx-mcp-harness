@@ -3,7 +3,8 @@
 An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
 stdio. The current v0.1 slice ships two tools — `get_quote(symbol)` and
 `search_symbol(query)` — with typed domain contracts, source metadata,
-freshness disclosure, and machine-readable errors.
+freshness disclosure, machine-readable errors, a short-TTL cache, and polite
+HTTP access that honors `robots.txt` and backs off on rate limits.
 
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
@@ -89,6 +90,11 @@ Successful response (abridged):
     "data_age_seconds": 155460,
     "is_stale": true,
     "freshness_note": "Data is more than 1 day old; the market is likely closed or the source is stale.",
+    "cache": {
+      "status": "miss",
+      "age_seconds": 0,
+      "ttl_seconds": 120
+    },
     "disclaimer": {
       "not_investment_advice": true,
       "data_may_be_delayed": true,
@@ -108,12 +114,15 @@ Successful response (abridged):
 | `data_timestamp` | When the source says the data is from (Asia/Karachi) |
 | `meta.fetched_at` | When this server made the request (UTC) |
 | `meta.freshness_note` / `meta.is_stale` | Human note and machine flag describing staleness |
+| `meta.cache` | Cache outcome: `status` (`hit`, `miss`, or `stale`), entry age, and TTL |
 | `meta.source` | Source name and endpoint |
 | `meta.disclaimer` | Not-investment-advice / delayed-data disclosure |
 
 Freshness compares `data_timestamp` with `fetched_at`; a quote older than 15
 minutes is flagged stale, and the note explains the likely reason (market
-closed or source stale).
+closed or source stale). When an expired cached quote is served during a
+source outage, `meta.cache.status` is `stale`, `meta.is_stale` is forced to
+`true`, and the note says it was served from cache during a source outage.
 
 Typed error response:
 
@@ -144,8 +153,14 @@ Typed error response:
 | `error.kind` | Cause | Retryable |
 |---|---|---|
 | `unknown_symbol` | Empty input, 404, a page without a quote block, or a page for another ticker | No — check the ticker |
-| `source_unavailable` | Network error, timeout, or non-404 HTTP failure from the source | Yes — later |
+| `source_unavailable` | Network error, timeout, or 5xx response after the retry budget | Yes — later, or served stale from cache |
+| `rate_limited` | The source returned 429 for every attempt in the retry budget | Yes — later, or served stale from cache |
+| `robots_denied` | `robots.txt` disallows the path, or could not be retrieved | No — fix access or the source policy |
 | `parse_failure` | Page loaded but a required quote field is missing or unparseable | No — source changed; fix the client |
+
+The retry count and backoff outcome are included in the `rate_limited` and
+`source_unavailable` messages (for example, "after 3 attempts with exponential
+backoff").
 
 ### `search_symbol(query: str)`
 
@@ -206,6 +221,67 @@ An unknown, blank, or gibberish query returns `ok: true` with `results: []`,
 `data_timestamp` is its capture date; a snapshot older than 180 days is marked
 `is_stale` with a note to refresh it.
 
+## Caching and polite HTTP access
+
+Quote requests pass through an in-memory TTL cache that also acts as an outage
+buffer. Identical concurrent requests for the same normalized ticker share one
+upstream fetch; different tickers are fetched independently. Errors are never
+cached. A successful fetch is stored with its storage time, so a later outage
+can serve that value as `meta.cache.status: "stale"` with its true age.
+
+TTLs and HTTP behavior are configurable by constructor argument or environment
+variable:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSX_MCP_QUOTE_TTL_SECONDS` | `120` | Quote cache TTL (1–5 minute band) |
+| `PSX_MCP_FUNDAMENTALS_TTL_SECONDS` | `86400` | Reserved long TTL for financials/sector data (24h) |
+| `PSX_MCP_HTTP_MAX_ATTEMPTS` | `3` | Total attempts for 429/5xx and transport failures |
+| `PSX_MCP_HTTP_MAX_TRANSPORT_RETRIES` | `1` | Retries for connect/read timeouts and connect errors |
+| `PSX_MCP_HTTP_BACKOFF_BASE_SECONDS` | `0.5` | Base delay for exponential backoff |
+| `PSX_MCP_HTTP_BACKOFF_MAX_SECONDS` | `8.0` | Maximum un-jittered delay |
+| `PSX_MCP_HTTP_TIMEOUT_SECONDS` | `20.0` | Per-request timeout |
+| `PSX_MCP_HTTP_TOTAL_TIMEOUT_SECONDS` | `45.0` | Overall budget for one `get` call, including robots and retries |
+
+Blank or unset variables use the default; invalid or negative values fail
+startup with `ValueError`.
+
+Retries apply to HTTP 429/5xx responses and transient transport failures
+(connect/read timeouts and connect errors). The delay before retry `n`
+(1-based) is:
+
+```text
+min(base * 2**(n - 1), cap) * jitter()
+```
+
+where `jitter()` is a fresh factor in `[0, 1]` (full jitter). With the defaults,
+the first two retry delays are at most 0.5 s and 1.0 s. Transport failures get
+one retry by default, and a 45 s per-call deadline caps the robots preflight
+plus all retries, so a cold page cannot stall far beyond ~45 s before returning
+`source_unavailable`. A 429 that persists for the whole budget returns
+`rate_limited`; a persistent 5xx returns `source_unavailable`.
+
+Each `PoliteHttpClient` lazily creates one `httpx.AsyncClient` and reuses it
+with keep-alive for every request, so the 1–3 s TLS handshake is paid once per
+process rather than once per quote. The server closes that client from its
+FastMCP lifespan on shutdown; tests and other owners can call `aclose()`
+directly.
+
+Before the first scrape, the client fetches `robots.txt` once per client
+instance (one client serves a server process) and caches the decision,
+including a 4xx allow result:
+
+- HTTP 4xx (including PSX's live 404) means "allow all" under RFC 9309.
+- A successful `text/plain` response is parsed; disallowed paths return
+  `robots_denied` without fetching the page.
+- A 2xx response with another content type (for example, an HTML error page) is
+  not parsed as rules, so it allows access.
+- A 5xx or network failure for `robots.txt` is retried within the same bounded
+  budget, then refuses to scrape with `robots_denied` rather than assuming
+  permission.
+
+All requests send the identifying `psx-mcp/0.1` user agent.
+
 ## Data source
 
 Quotes come from the PSX Data Portal's server-rendered company page,
@@ -213,10 +289,11 @@ Quotes come from the PSX Data Portal's server-rendered company page,
 The portal's historical JSON endpoints (`/market-watch`, `/symbols`,
 `/timeseries/...`) return 404 as of 2026-11-29, so the client parses the HTML
 quote block instead. All selectors and raw markup are confined to
-`src/psx_mcp/sources/psx_portal.py`; the tool layer only sees validated domain
-models. PSX publishes a legal notice restricting unauthorised redistribution of
-market data — production reliance is gated on the ToS review tracked in
-`issues/010-source-tos-quota-gate.md`.
+`src/psx_mcp/sources/psx_portal.py`; politeness (robots, retries, user agent)
+lives in `src/psx_mcp/sources/http.py`; the tool layer only sees validated
+domain models. PSX publishes a legal notice restricting unauthorised
+redistribution of market data — production reliance is gated on the ToS review
+tracked in `issues/010-source-tos-quota-gate.md`.
 
 Symbol search reads `src/psx_mcp/data/kse100.json`, a committed KSE-100
 snapshot (100 constituents, version 2026-11-29) loaded through
@@ -229,7 +306,11 @@ provenance and the sector-capture policy.
 `tests/` exercises the tools through FastMCP's in-process client, so schemas and
 metadata are asserted on the real wire payload. Quote HTTP responses are
 replayed with `respx` from a captured company page at
-`fixtures/psx_portal/company_OGDC.html`. Symbol search is tested against the
-committed index itself, including exact, prefix, fuzzy, typo, unknown, and
-tie-breaking cases. See `fixtures/README.md` for URLs, capture dates, and
-selector maps.
+`fixtures/psx_portal/company_OGDC.html`. `tests/test_cache.py` covers cache
+hit/miss/expiry, stale-serve, coalescing, and per-symbol concurrency;
+`tests/test_http.py` covers robots allow/deny/unavailable, exact backoff
+delays under injected sleep and jitter, retry exhaustion, transport-error
+recovery, keep-alive client reuse and shutdown, and the stale-serve path after
+a 429. Symbol search is tested against the committed index itself,
+including exact, prefix, fuzzy, typo, unknown, and tie-breaking cases. See
+`fixtures/README.md` for URLs, capture dates, and selector maps.

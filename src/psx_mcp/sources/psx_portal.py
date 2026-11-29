@@ -16,10 +16,10 @@ from pydantic import ValidationError
 
 from psx_mcp.errors import ErrorKind, QuoteSourceError
 from psx_mcp.models import Quote, SourceRef
+from psx_mcp.sources.http import PoliteHttpClient
 
 COMPANY_PAGE_URL = "https://dps.psx.com.pk/company/{symbol}"
 SOURCE_NAME = "PSX Data Portal"
-USER_AGENT = "psx-mcp/0.1 (+https://github.com/furqaniq/psx-mcp-harness)"
 PAKISTAN_TZ = ZoneInfo("Asia/Karachi")
 _REQUIRED_STATS = ("OPEN", "HIGH", "LOW", "VOLUME", "LDCP")
 
@@ -27,23 +27,19 @@ _REQUIRED_STATS = ("OPEN", "HIGH", "LOW", "VOLUME", "LDCP")
 class PSXPortalSource:
     """Fetch quotes from the PSX Data Portal's server-rendered company page."""
 
+    def __init__(self, http: PoliteHttpClient | None = None) -> None:
+        self._http = http or PoliteHttpClient()
+
     def source_ref(self, symbol: str) -> SourceRef:
         return SourceRef(name=SOURCE_NAME, url=_page_url(symbol))
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
 
     async def get_quote(self, symbol: str) -> Quote:
         normalized = symbol.strip().upper()
         url = _page_url(normalized)
-        try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                response = await client.get(
-                    url,
-                    headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
-                )
-        except httpx.HTTPError as exc:
-            raise QuoteSourceError(
-                ErrorKind.SOURCE_UNAVAILABLE,
-                "PSX Data Portal is unavailable; no quote was fabricated.",
-            ) from exc
+        response = await self._http.get(url)
 
         if response.status_code == 404:
             raise _unknown_symbol(normalized)

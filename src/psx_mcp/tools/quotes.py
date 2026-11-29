@@ -1,9 +1,12 @@
-"""Quote tool orchestration: source call, envelope assembly, freshness metadata."""
+"""Quote tool orchestration: cache, source call, envelope, freshness metadata."""
 
 from datetime import UTC, datetime
 
+from psx_mcp.cache import AsyncTTLCache
 from psx_mcp.errors import ErrorKind, QuoteSourceError, ToolError
 from psx_mcp.models import (
+    CacheInfo,
+    CacheStatus,
     Disclaimer,
     Quote,
     QuoteResponse,
@@ -13,12 +16,16 @@ from psx_mcp.models import (
 from psx_mcp.sources.base import QuoteSource
 
 STALE_AFTER_SECONDS = 15 * 60
+_STALE_SERVE_KINDS = frozenset(
+    {ErrorKind.SOURCE_UNAVAILABLE, ErrorKind.RATE_LIMITED, ErrorKind.ROBOTS_DENIED}
+)
 
 
 async def get_quote(
     source: QuoteSource,
     symbol: str,
     requested_at: datetime | None = None,
+    cache: AsyncTTLCache | None = None,
 ) -> QuoteResponse:
     """Return a quote envelope or a typed error; never a defaulted quote."""
     requested_at = requested_at or datetime.now(UTC)
@@ -31,16 +38,31 @@ async def get_quote(
             requested_at,
         )
 
+    cache_info: CacheInfo | None = None
     try:
-        quote = await source.get_quote(normalized)
+        if cache is None:
+            quote = await source.get_quote(normalized)
+        else:
+            result = await cache.fetch(
+                f"quote:{normalized}",
+                cache.config.quote_ttl,
+                lambda: source.get_quote(normalized),
+                serve_stale_on=_is_source_outage,
+            )
+            quote = result.value
+            cache_info = result.info()
     except QuoteSourceError as exc:
         return _error_response(source.source_ref(normalized), exc.kind, str(exc), requested_at)
 
     return QuoteResponse(
         ok=True,
         quote=quote,
-        meta=_meta_for(source.source_ref(normalized), quote, requested_at),
+        meta=_meta_for(source.source_ref(normalized), quote, requested_at, cache_info),
     )
+
+
+def _is_source_outage(exc: Exception) -> bool:
+    return isinstance(exc, QuoteSourceError) and exc.kind in _STALE_SERVE_KINDS
 
 
 def _error_response(
@@ -56,9 +78,17 @@ def _error_response(
     )
 
 
-def _meta_for(source_ref: SourceRef, quote: Quote, requested_at: datetime) -> ResponseMeta:
+def _meta_for(
+    source_ref: SourceRef,
+    quote: Quote,
+    requested_at: datetime,
+    cache_info: CacheInfo | None,
+) -> ResponseMeta:
     age = int((requested_at - quote.data_timestamp).total_seconds())
     is_stale, note = _freshness(age)
+    if cache_info is not None and cache_info.status is CacheStatus.STALE:
+        is_stale = True
+        note += " Stale-served from cache during a source outage; cached data may be out of date."
     return ResponseMeta(
         source=source_ref,
         fetched_at=requested_at,
@@ -66,6 +96,7 @@ def _meta_for(source_ref: SourceRef, quote: Quote, requested_at: datetime) -> Re
         data_age_seconds=age,
         is_stale=is_stale,
         freshness_note=note,
+        cache=cache_info,
         disclaimer=Disclaimer(),
     )
 
