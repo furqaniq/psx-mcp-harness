@@ -26,7 +26,7 @@ Commands are established by issue 001 and must stay accurate; update this table 
 |---|---|---|---|---|---|---|
 | 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | done | `uv run pytest` — 13 passed | `2921e50` | HTML source client; live OGDC quote verified 2026-11-29 |
 | 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | done | `uv run pytest` — 38 passed | `fee1450` | 100 KSE-100 rows, 100 sectors captured; offline index |
-| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | done | `uv run pytest` — 72 passed | pending | 2 min quote TTL, stale-serve, coalescing, robots + backoff; live 5/5 cold calls |
+| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | done | `uv run pytest` — 72 passed | `aaada6f` | 2 min quote TTL, stale-serve, coalescing, robots + backoff; live 5/5 cold calls |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | todo | | | Unblocked by 001 |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | blocked | | | Blocked by 004 |
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | todo | | | Unblocked by 001 |
@@ -69,4 +69,4 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | — | setup | `52bc90b` | Preflight, repo created and pushed, scaffold committed |
 | 2026-11-29 | 001 | done | `2921e50` | uv project, FastMCP `get_quote`, typed errors, HTML client + real fixture, 13 tests green |
 | 2026-11-29 | 002 | done | `fee1450` | KSE-100 index fixture, tiered `search_symbol`, 25 new offline tests |
-| 2026-11-29 | 003 | done | pending | TTL cache, stale-serve, coalescing, polite HTTP with robots + backoff, 72 tests |
+| 2026-11-29 | 003 | done | `aaada6f` | TTL cache, stale-serve, coalescing, polite HTTP with robots + backoff, 72 tests |
