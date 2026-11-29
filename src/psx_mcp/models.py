@@ -6,7 +6,7 @@ raw portal field names never reach the MCP tool output.
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -189,5 +189,86 @@ class SectorListResponse(BaseModel):
     ok: bool
     sectors: list[str]
     count: int
+    error: ToolError | None = None
+    meta: ResponseMeta
+
+
+class KSE100Constituent(BaseModel):
+    """One row of the KSE-100 constituents table, in domain terms."""
+
+    symbol: str = Field(pattern=r"^[A-Z0-9]+$")
+    name: str = Field(min_length=1)
+    previous_close: float = Field(ge=0)
+    price: float = Field(ge=0)
+    change: float
+    change_percent: float
+    index_weight_percent: float = Field(ge=0)
+    index_points: float
+    volume: int = Field(ge=0)
+
+
+class KSE100Snapshot(BaseModel):
+    """A parsed KSE-100 constituent table and its page timestamp, if any."""
+
+    constituents: list[KSE100Constituent]
+    page_timestamp: datetime | None = None
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> Self:
+        if not self.constituents:
+            raise ValueError("KSE-100 snapshot is empty")
+        if len({row.symbol for row in self.constituents}) != len(self.constituents):
+            raise ValueError("KSE-100 snapshot contains duplicate tickers")
+        return self
+
+
+class SectorMover(BaseModel):
+    """A notable gainer or loser inside a sector."""
+
+    symbol: str
+    name: str
+    price: float
+    change: float
+    change_percent: float
+
+
+class SectorPerformance(BaseModel):
+    """Aggregate day performance for one sector, derived from KSE-100 rows.
+
+    PSX does not publish a per-sector index level, so ``index_value``,
+    ``index_change``, and ``index_change_percent`` are always ``None`` rather
+    than estimated from constituent weights. The two note fields explain that
+    choice and how the weighted change was calculated.
+    """
+
+    sector: str
+    constituent_count: int = Field(ge=1)
+    advancers: int = Field(ge=0)
+    decliners: int = Field(ge=0)
+    unchanged: int = Field(ge=0)
+    weighted_change_percent: float
+    weighting_method: Literal["index_weight", "simple_average"]
+    contribution_points: float
+    total_volume: int = Field(ge=0)
+    index_value: float | None = None
+    index_change: float | None = None
+    index_change_percent: float | None = None
+    index_level_note: str
+    calculation_note: str
+    top_gainers: list[SectorMover]
+    top_losers: list[SectorMover]
+
+    @model_validator(mode="after")
+    def _check_counts(self) -> Self:
+        if self.advancers + self.decliners + self.unchanged != self.constituent_count:
+            raise ValueError("advancer/decliner/unchanged counts do not sum to constituent_count")
+        return self
+
+
+class SectorPerformanceResponse(BaseModel):
+    """Envelope returned by ``get_sector_performance``."""
+
+    ok: bool
+    performance: SectorPerformance | None = None
     error: ToolError | None = None
     meta: ResponseMeta

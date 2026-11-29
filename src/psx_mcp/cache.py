@@ -6,8 +6,10 @@ cached; only a previously cached value may answer an outage.
 
 Defaults (override with constructor args or environment variables):
 
-- ``PSX_MCP_QUOTE_TTL_SECONDS`` — quote TTL, 120 seconds.
-- ``PSX_MCP_FUNDAMENTALS_TTL_SECONDS`` — financials/sector TTL, 86 400 seconds.
+- ``PSX_MCP_QUOTE_TTL_SECONDS`` — quote TTL, 120 seconds. Sector
+  performance also uses this TTL because it is derived from quote-level
+  KSE-100 rows.
+- ``PSX_MCP_FUNDAMENTALS_TTL_SECONDS`` — financials TTL, 86 400 seconds.
 """
 
 import asyncio

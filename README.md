@@ -1,10 +1,11 @@
 # psx-mcp
 
 An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
-stdio. The current v0.1 slice ships two tools — `get_quote(symbol)` and
-`search_symbol(query)` — with typed domain contracts, source metadata,
-freshness disclosure, machine-readable errors, a short-TTL cache, and polite
-HTTP access that honors `robots.txt` and backs off on rate limits.
+stdio. The current v0.1 slice ships four tools — `get_quote(symbol)`,
+`search_symbol(query)`, `list_sectors()`, and `get_sector_performance(sector)` —
+with typed domain contracts, source metadata, freshness disclosure,
+machine-readable errors, a short-TTL cache, and polite HTTP access that honors
+`robots.txt` and backs off on rate limits.
 
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
@@ -221,6 +222,72 @@ An unknown, blank, or gibberish query returns `ok: true` with `results: []`,
 `data_timestamp` is its capture date; a snapshot older than 180 days is marked
 `is_stale` with a note to refresh it.
 
+### `list_sectors()`
+
+Returns the canonical, sorted PSX sector names accepted by
+`get_sector_performance`, with a `count`, taxonomy source and capture timestamp,
+freshness note, and disclaimer. It reads the committed taxonomy offline and
+makes no network request.
+
+### `get_sector_performance(sector: str)`
+
+Derives a sector's day performance from the KSE-100 constituent table. `sector`
+is case-insensitive and folds whitespace and `&`/`AND`, so
+`food and personal care products` resolves to `FOOD & PERSONAL CARE PRODUCTS`.
+Gainers sort by `CHANGE (%)` descending, losers ascending, with ticker as the
+deterministic tie-break. Percentages and index points are rounded to two
+decimals. Advancers, decliners, and unchanged use the sign of the raw absolute
+`CHANGE`.
+
+```json
+{
+  "ok": true,
+  "performance": {
+    "sector": "COMMERCIAL BANKS",
+    "constituent_count": 14,
+    "advancers": 4,
+    "decliners": 10,
+    "unchanged": 0,
+    "weighted_change_percent": -0.27,
+    "weighting_method": "index_weight",
+    "contribution_points": -147.26,
+    "total_volume": 21752792,
+    "index_value": null,
+    "index_change": null,
+    "index_change_percent": null,
+    "index_level_note": "PSX does not publish a per-sector index level. index_value, index_change, and index_change_percent are null rather than estimated from constituent weights.",
+    "calculation_note": "Weighted by each constituent's IDX WTG (%); ...",
+    "top_gainers": [
+      {"symbol": "MCB", "name": "MCB Bank Limited", "price": 405.62, "change": 0.62, "change_percent": 0.15}
+    ],
+    "top_losers": [
+      {"symbol": "BML", "name": "Bank Makramah Limited", "price": 59.04, "change": -0.67, "change_percent": -1.12}
+    ]
+  },
+  "error": null,
+  "meta": {
+    "source": {
+      "name": "PSX Data Portal (KSE-100 constituents)",
+      "url": "https://dps.psx.com.pk/indices/KSE100"
+    },
+    "data_timestamp": null,
+    "is_stale": null,
+    "cache": {"status": "miss", "age_seconds": 0, "ttl_seconds": 120},
+    "disclaimer": {"not_investment_advice": true, "data_may_be_delayed": true}
+  }
+}
+```
+
+PSX no longer serves a usable per-sector index feed, so the tool reports
+`index_value`, `index_change`, and `index_change_percent` as `null` with an
+explicit note instead of inventing a level. The KSE-100 page does not publish a
+data timestamp in the captured response, so `meta.data_timestamp` is `null` and
+the freshness note says freshness could not be verified; values reflect the
+last trading session. The table is cached under the quote TTL, because its rows
+are quote-level data. An unknown sector returns `unknown_sector` and points at
+`list_sectors()`; a known sector with no mapped constituents returns
+`empty_sector` rather than a zero-filled performance.
+
 ## Caching and polite HTTP access
 
 Quote requests pass through an in-memory TTL cache that also acts as an outage
@@ -234,8 +301,8 @@ variable:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PSX_MCP_QUOTE_TTL_SECONDS` | `120` | Quote cache TTL (1–5 minute band) |
-| `PSX_MCP_FUNDAMENTALS_TTL_SECONDS` | `86400` | Reserved long TTL for financials/sector data (24h) |
+| `PSX_MCP_QUOTE_TTL_SECONDS` | `120` | Quote cache TTL (1–5 minute band); also used for the KSE-100 sector table |
+| `PSX_MCP_FUNDAMENTALS_TTL_SECONDS` | `86400` | Reserved long TTL for financials (24h) |
 | `PSX_MCP_HTTP_MAX_ATTEMPTS` | `3` | Total attempts for 429/5xx and transport failures |
 | `PSX_MCP_HTTP_MAX_TRANSPORT_RETRIES` | `1` | Retries for connect/read timeouts and connect errors |
 | `PSX_MCP_HTTP_BACKOFF_BASE_SECONDS` | `0.5` | Base delay for exponential backoff |
@@ -297,9 +364,12 @@ tracked in `issues/010-source-tos-quota-gate.md`.
 
 Symbol search reads `src/psx_mcp/data/kse100.json`, a committed KSE-100
 snapshot (100 constituents, version 2026-11-29) loaded through
-`importlib.resources`, so no network call is made at search time. Refresh it
-with `uv run python scripts/capture_kse100.py`; see `fixtures/README.md` for
-provenance and the sector-capture policy.
+`importlib.resources`, so no network call is made at search time. Sector
+performance parses the live KSE-100 constituents table in
+`src/psx_mcp/sources/kse100.py` and maps each row to its sector through that
+same committed dataset, so the taxonomy and the symbol index share one source
+of truth. Refresh it with `uv run python scripts/capture_kse100.py`; see
+`fixtures/README.md` for provenance and the sector-capture policy.
 
 ## Tests and fixtures
 
@@ -312,5 +382,8 @@ hit/miss/expiry, stale-serve, coalescing, and per-symbol concurrency;
 delays under injected sleep and jitter, retry exhaustion, transport-error
 recovery, keep-alive client reuse and shutdown, and the stale-serve path after
 a 429. Symbol search is tested against the committed index itself,
-including exact, prefix, fuzzy, typo, unknown, and tie-breaking cases. See
-`fixtures/README.md` for URLs, capture dates, and selector maps.
+including exact, prefix, fuzzy, typo, unknown, and tie-breaking cases. Sector
+performance is replayed from `fixtures/psx_portal/kse100.html` and checked for
+schema, aggregate counts, weighted change, mover ordering, unknown and empty
+sectors, table caching, and stale-serve on outage. See `fixtures/README.md` for
+URLs, capture dates, and selector maps.

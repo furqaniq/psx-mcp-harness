@@ -9,6 +9,8 @@ class ErrorKind(StrEnum):
     """Machine-readable failure kinds returned to MCP clients."""
 
     UNKNOWN_SYMBOL = "unknown_symbol"
+    UNKNOWN_SECTOR = "unknown_sector"
+    EMPTY_SECTOR = "empty_sector"
     SOURCE_UNAVAILABLE = "source_unavailable"
     RATE_LIMITED = "rate_limited"
     ROBOTS_DENIED = "robots_denied"

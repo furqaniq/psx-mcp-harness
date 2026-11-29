@@ -66,3 +66,38 @@ async def test_server_exposes_list_sectors_tool() -> None:
     output_schema = tool.output_schema
     assert output_schema is not None
     assert {"ok", "sectors", "count", "error", "meta"} <= set(output_schema["properties"])
+
+
+async def test_server_exposes_documented_get_sector_performance_tool() -> None:
+    async with Client(create_server()) as client:
+        tools = await client.list_tools()
+
+    assert {"get_quote", "search_symbol", "list_sectors", "get_sector_performance"} <= {
+        tool.name for tool in tools
+    }
+
+    tool = next(candidate for candidate in tools if candidate.name == "get_sector_performance")
+    assert tool.description is not None
+    assert "KSE-100" in tool.description
+    assert tool.input_schema["properties"]["sector"]["type"] == "string"
+    assert tool.input_schema["required"] == ["sector"]
+
+    output_schema = tool.output_schema
+    assert output_schema is not None
+    assert {"ok", "performance", "error", "meta"} <= set(output_schema["properties"])
+
+    documented = json.dumps(output_schema)
+    for field in (
+        "constituent_count",
+        "advancers",
+        "decliners",
+        "unchanged",
+        "weighted_change_percent",
+        "contribution_points",
+        "total_volume",
+        "top_gainers",
+        "top_losers",
+    ):
+        assert field in documented
+    for kind in ("unknown_sector", "empty_sector", "source_unavailable", "parse_failure"):
+        assert kind in documented
