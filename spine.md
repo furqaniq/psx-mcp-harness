@@ -24,7 +24,7 @@ Commands are established by issue 001 and must stay accurate; update this table 
 
 | # | Issue file | Title | Status | Tests | Commit | Notes |
 |---|---|---|---|---|---|---|
-| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | todo | | | Can start immediately |
+| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | in_progress | | | Started 2026-11-29 |
 | 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | blocked | | | Blocked by 001 |
 | 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | blocked | | | Blocked by 001 |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | blocked | | | Blocked by 001 |
@@ -46,8 +46,8 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 
 ## Current
 
-- Current issue: none
-- Next issue: 001
+- Current issue: 001
+- Next issue: 002
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -62,4 +62,5 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 
 | Date | Issue | Result | Commit | Notes |
 |---|---|---|---|---|
-| 2026-11-29 | — | setup | pending | Preflight, repo created, project scaffold committed |
+| 2026-11-29 | — | setup | `52bc90b` | Preflight, repo created and pushed, scaffold committed |
+| 2026-11-29 | 001 | in_progress | — | Subagent implementing the quote vertical slice |
