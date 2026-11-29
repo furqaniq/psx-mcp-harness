@@ -24,7 +24,7 @@ Commands are established by issue 001 and must stay accurate; update this table 
 
 | # | Issue file | Title | Status | Tests | Commit | Notes |
 |---|---|---|---|---|---|---|
-| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | done | `uv run pytest` — 13 passed | pending | HTML source client; live OGDC quote verified 2026-11-29 |
+| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | done | `uv run pytest` — 13 passed | `2921e50` | HTML source client; live OGDC quote verified 2026-11-29 |
 | 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | todo | | | Unblocked by 001 |
 | 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | todo | | | Unblocked by 001 |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | todo | | | Unblocked by 001 |
@@ -65,4 +65,4 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | Date | Issue | Result | Commit | Notes |
 |---|---|---|---|---|
 | 2026-11-29 | — | setup | `52bc90b` | Preflight, repo created and pushed, scaffold committed |
-| 2026-11-29 | 001 | done | pending | uv project, FastMCP `get_quote`, typed errors, HTML client + real fixture, 13 tests green |
+| 2026-11-29 | 001 | done | `2921e50` | uv project, FastMCP `get_quote`, typed errors, HTML client + real fixture, 13 tests green |
