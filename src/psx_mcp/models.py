@@ -5,8 +5,10 @@ raw portal field names never reach the MCP tool output.
 """
 
 from datetime import datetime
+from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from psx_mcp.errors import ToolError
 
@@ -63,5 +65,69 @@ class QuoteResponse(BaseModel):
 
     ok: bool
     quote: Quote | None = None
+    error: ToolError | None = None
+    meta: ResponseMeta
+
+
+class MatchType(StrEnum):
+    """How a search query matched a symbol, strongest first."""
+
+    EXACT_TICKER = "exact_ticker"
+    TICKER_PREFIX = "ticker_prefix"
+    NAME_PREFIX = "name_prefix"
+    FUZZY = "fuzzy"
+
+
+class SymbolEntry(BaseModel):
+    """One KSE-100 constituent from the canonical symbol index."""
+
+    symbol: str = Field(pattern=r"^[A-Z0-9]+$")
+    name: str = Field(min_length=1)
+    sector: str | None = None
+
+
+class SymbolIndexSources(BaseModel):
+    """Where the committed symbol index was captured from."""
+
+    constituents: str
+    sectors: str
+
+
+class SymbolIndex(BaseModel):
+    """Versioned, committed KSE-100 symbol dataset."""
+
+    version: str
+    captured_at: datetime
+    row_count: int
+    sources: SymbolIndexSources
+    symbols: list[SymbolEntry]
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> Self:
+        if not self.symbols:
+            raise ValueError("symbol index is empty")
+        if self.row_count != len(self.symbols):
+            raise ValueError(
+                f"row_count {self.row_count} does not match {len(self.symbols)} symbols"
+            )
+        if len({entry.symbol for entry in self.symbols}) != len(self.symbols):
+            raise ValueError("symbol index contains duplicate tickers")
+        return self
+
+
+class SymbolMatch(SymbolEntry):
+    """A symbol that matched a query, with its match tier and tier-local score."""
+
+    match_type: MatchType
+    score: float = Field(ge=0.0, le=1.0)
+
+
+class SymbolSearchResponse(BaseModel):
+    """Envelope returned by ``search_symbol``; an empty result is valid."""
+
+    ok: bool
+    query: str
+    results: list[SymbolMatch]
+    count: int
     error: ToolError | None = None
     meta: ResponseMeta

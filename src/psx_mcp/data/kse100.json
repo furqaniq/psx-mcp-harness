@@ -1,0 +1,513 @@
+{
+  "version": "2026-11-29",
+  "captured_at": "2026-11-29T08:05:23Z",
+  "row_count": 100,
+  "sectors_captured": 100,
+  "sources": {
+    "constituents": "https://dps.psx.com.pk/indices/KSE100",
+    "sectors": "https://dps.psx.com.pk/company/<SYMBOL>"
+  },
+  "notes": "KSE-100 constituents captured from the PSX Data Portal index page. Sectors come from each company page's .quote__sector span; null means the sector could not be read and was not inferred.",
+  "symbols": [
+    {
+      "symbol": "ABL",
+      "name": "Allied Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "ABOT",
+      "name": "Abbott Laboratories (Pakistan) Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "AGP",
+      "name": "AGP Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "AHCL",
+      "name": "Arif Habib Corporation Limited",
+      "sector": "FERTILIZER"
+    },
+    {
+      "symbol": "AICL",
+      "name": "Adamjee Insurance Company Limited",
+      "sector": "INSURANCE"
+    },
+    {
+      "symbol": "AIRLINK",
+      "name": "Air Link Communication Limited",
+      "sector": "TECHNOLOGY & COMMUNICATION"
+    },
+    {
+      "symbol": "AKBL",
+      "name": "Askari Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "APL",
+      "name": "Attock Petroleum Limited",
+      "sector": "OIL & GAS MARKETING COMPANIES"
+    },
+    {
+      "symbol": "ATLH",
+      "name": "Atlas Honda Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "ATRL",
+      "name": "Attock Refinery Limited",
+      "sector": "REFINERY"
+    },
+    {
+      "symbol": "BAFL",
+      "name": "Bank Alfalah Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "BAHL",
+      "name": "Bank AL Habib Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "BML",
+      "name": "Bank Makramah Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "BNWM",
+      "name": "Bannu Woollen Mills Limited",
+      "sector": "WOOLLEN"
+    },
+    {
+      "symbol": "BOP",
+      "name": "The Bank of Punjab",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "BWCL",
+      "name": "Bestway Cement Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "CHCC",
+      "name": "Cherat Cement Company Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "CNERGY",
+      "name": "Cnergyico PK  Limited",
+      "sector": "REFINERY"
+    },
+    {
+      "symbol": "COLG",
+      "name": "Colgate-Palmolive (Pakistan) Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "CPHL",
+      "name": "Citi Pharma Ltd.",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "DCR",
+      "name": "Dolmen City REIT",
+      "sector": "REAL ESTATE INVESTMENT TRUST"
+    },
+    {
+      "symbol": "DGKC",
+      "name": "D.G. Khan Cement Company Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "EFERT",
+      "name": "Engro Fertilizers Limited",
+      "sector": "FERTILIZER"
+    },
+    {
+      "symbol": "ENGROH",
+      "name": "Engro Holdings Limited",
+      "sector": "INV. BANKS / INV. COS. / SECURITIES COS."
+    },
+    {
+      "symbol": "FABL",
+      "name": "Faysal Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "FATIMA",
+      "name": "Fatima Fertilizer Company Limited",
+      "sector": "FERTILIZER"
+    },
+    {
+      "symbol": "FCCL",
+      "name": "Fauji Cement Company Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "FFC",
+      "name": "Fauji Fertilizer Company Limited",
+      "sector": "FERTILIZER"
+    },
+    {
+      "symbol": "FFL",
+      "name": "Fauji Foods Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "FHAM",
+      "name": "First Habib Modaraba",
+      "sector": "MODARABAS"
+    },
+    {
+      "symbol": "GADT",
+      "name": "Gadoon Textile Mills Limited",
+      "sector": "TEXTILE SPINNING"
+    },
+    {
+      "symbol": "GAL",
+      "name": "Ghandhara Automobiles Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "GHGL",
+      "name": "Ghani Glass Limited",
+      "sector": "GLASS & CERAMICS"
+    },
+    {
+      "symbol": "GHNI",
+      "name": "Ghandhara Industries Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "GLAXO",
+      "name": "GlaxoSmithKline Pakistan Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "HALEON",
+      "name": "Haleon Pakistan Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "HBL",
+      "name": "Habib Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "HCAR",
+      "name": "Honda Atlas Cars (Pakistan) Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "HGFA",
+      "name": "HBL Growth Fund",
+      "sector": "CLOSE - END MUTUAL FUND"
+    },
+    {
+      "symbol": "HINOON",
+      "name": "Highnoon Laboratories Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "HMB",
+      "name": "Habib Metropolitan Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "HUBC",
+      "name": "The Hub Power Company Limited",
+      "sector": "POWER GENERATION & DISTRIBUTION"
+    },
+    {
+      "symbol": "IBFL",
+      "name": "Ibrahim Fibres Limited",
+      "sector": "SYNTHETIC & RAYON"
+    },
+    {
+      "symbol": "ILP",
+      "name": "Interloop Limited",
+      "sector": "TEXTILE COMPOSITE"
+    },
+    {
+      "symbol": "IMAGE",
+      "name": "Image Pakistan Limited",
+      "sector": "APPAREL"
+    },
+    {
+      "symbol": "INDU",
+      "name": "Indus Motor Company Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "INIL",
+      "name": "International Industries Limited",
+      "sector": "ENGINEERING"
+    },
+    {
+      "symbol": "ISL",
+      "name": "International Steels Limited",
+      "sector": "ENGINEERING"
+    },
+    {
+      "symbol": "JDWS",
+      "name": "JDW Sugar Mills Limited",
+      "sector": "SUGAR & ALLIED INDUSTRIES"
+    },
+    {
+      "symbol": "JVDC",
+      "name": "Javedan Corporation Limited",
+      "sector": "PROPERTY"
+    },
+    {
+      "symbol": "KAPCO",
+      "name": "Kot Addu Power Company Limited",
+      "sector": "POWER GENERATION & DISTRIBUTION"
+    },
+    {
+      "symbol": "KEL",
+      "name": "K-Electric Limited",
+      "sector": "POWER GENERATION & DISTRIBUTION"
+    },
+    {
+      "symbol": "KOHC",
+      "name": "Kohat Cement Company Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "KTML",
+      "name": "Kohinoor Textile Mills Limited",
+      "sector": "TEXTILE COMPOSITE"
+    },
+    {
+      "symbol": "LCI",
+      "name": "Lucky Core Industries Limited",
+      "sector": "CHEMICAL"
+    },
+    {
+      "symbol": "LOTCHEM",
+      "name": "Lotte Chemical Pakistan Limited",
+      "sector": "CHEMICAL"
+    },
+    {
+      "symbol": "LUCK",
+      "name": "Lucky Cement Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "MARI",
+      "name": "Mari Energies Limited",
+      "sector": "OIL & GAS EXPLORATION COMPANIES"
+    },
+    {
+      "symbol": "MCB",
+      "name": "MCB Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "MEBL",
+      "name": "Meezan Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "MLCF",
+      "name": "Maple Leaf Cement Factory Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "MTL",
+      "name": "Millat Tractors Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "MUREB",
+      "name": "Murree Brewery Company Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "NATF",
+      "name": "National Foods Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "NBP",
+      "name": "National Bank of Pakistan",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "NCPL",
+      "name": "Nishat Chunian Power Limited",
+      "sector": "POWER GENERATION & DISTRIBUTION"
+    },
+    {
+      "symbol": "NESTLE",
+      "name": "Nestle Pakistan Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "NML",
+      "name": "Nishat Mills Limited",
+      "sector": "TEXTILE COMPOSITE"
+    },
+    {
+      "symbol": "NPL",
+      "name": "Nishat Power Limited",
+      "sector": "POWER GENERATION & DISTRIBUTION"
+    },
+    {
+      "symbol": "OGDC",
+      "name": "Oil & Gas Development Company Limited",
+      "sector": "OIL & GAS EXPLORATION COMPANIES"
+    },
+    {
+      "symbol": "PAEL",
+      "name": "Pak Elektron Limited",
+      "sector": "CABLE & ELECTRICAL GOODS"
+    },
+    {
+      "symbol": "PAKT",
+      "name": "Pakistan Tobacco Company Limited",
+      "sector": "TOBACCO"
+    },
+    {
+      "symbol": "PGLC",
+      "name": "Pak-Gulf Leasing Company Limited",
+      "sector": "LEASING COMPANIES"
+    },
+    {
+      "symbol": "PIBTL",
+      "name": "Pakistan International Bulk Terminal",
+      "sector": "TRANSPORT"
+    },
+    {
+      "symbol": "PIOC",
+      "name": "Pioneer Cement Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "PKGS",
+      "name": "Packages Limited",
+      "sector": "PAPER, BOARD & PACKAGING"
+    },
+    {
+      "symbol": "POL",
+      "name": "Pakistan Oilfields Limited",
+      "sector": "OIL & GAS EXPLORATION COMPANIES"
+    },
+    {
+      "symbol": "POWER",
+      "name": "Power Cement Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "PPL",
+      "name": "Pakistan Petroleum Limited",
+      "sector": "OIL & GAS EXPLORATION COMPANIES"
+    },
+    {
+      "symbol": "PSEL",
+      "name": "Pakistan Services Limited",
+      "sector": "MISCELLANEOUS"
+    },
+    {
+      "symbol": "PSO",
+      "name": "Pakistan State Oil Company Limited",
+      "sector": "OIL & GAS MARKETING COMPANIES"
+    },
+    {
+      "symbol": "PSX",
+      "name": "Pakistan Stock Exchange Limited",
+      "sector": "INV. BANKS / INV. COS. / SECURITIES COS."
+    },
+    {
+      "symbol": "PTC",
+      "name": "Pakistan Telecommunication Company Ltd",
+      "sector": "TECHNOLOGY & COMMUNICATION"
+    },
+    {
+      "symbol": "SAZEW",
+      "name": "Sazgar Engineering Works Limited",
+      "sector": "AUTOMOBILE ASSEMBLER"
+    },
+    {
+      "symbol": "SCBPL",
+      "name": "Standard Chartered Bank (Pak) Ltd",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "SEARL",
+      "name": "The Searle Company Limited",
+      "sector": "PHARMACEUTICALS"
+    },
+    {
+      "symbol": "SHFA",
+      "name": "Shifa International Hospitals Limited",
+      "sector": "MISCELLANEOUS"
+    },
+    {
+      "symbol": "SNGP",
+      "name": "Sui Northern Gas Pipelines Limited",
+      "sector": "OIL & GAS MARKETING COMPANIES"
+    },
+    {
+      "symbol": "SRVI",
+      "name": "Service Industries Limited",
+      "sector": "LEATHER & TANNERIES"
+    },
+    {
+      "symbol": "SSGC",
+      "name": "Sui Southern Gas Company Limited",
+      "sector": "OIL & GAS MARKETING COMPANIES"
+    },
+    {
+      "symbol": "SSOM",
+      "name": "S.S.Oil Mills Limited",
+      "sector": "VANASPATI & ALLIED INDUSTRIES"
+    },
+    {
+      "symbol": "SYS",
+      "name": "Systems Limited",
+      "sector": "TECHNOLOGY & COMMUNICATION"
+    },
+    {
+      "symbol": "TGL",
+      "name": "Tariq Glass Industries Limited",
+      "sector": "GLASS & CERAMICS"
+    },
+    {
+      "symbol": "THALL",
+      "name": "Thal Limited",
+      "sector": "AUTOMOBILE PARTS & ACCESSORIES"
+    },
+    {
+      "symbol": "THCCL",
+      "name": "Thatta Cement Company Limited",
+      "sector": "CEMENT"
+    },
+    {
+      "symbol": "TPLRF1",
+      "name": "TPL REIT Fund I",
+      "sector": "REAL ESTATE INVESTMENT TRUST"
+    },
+    {
+      "symbol": "TRG",
+      "name": "TRG Pakistan Limited",
+      "sector": "TECHNOLOGY & COMMUNICATION"
+    },
+    {
+      "symbol": "UBL",
+      "name": "United Bank Limited",
+      "sector": "COMMERCIAL BANKS"
+    },
+    {
+      "symbol": "UPFL",
+      "name": "Unilever Pakistan Foods Limited",
+      "sector": "FOOD & PERSONAL CARE PRODUCTS"
+    },
+    {
+      "symbol": "YOUW",
+      "name": "Yousaf Weaving Mills Limited",
+      "sector": "TEXTILE WEAVING"
+    }
+  ]
+}

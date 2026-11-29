@@ -22,3 +22,24 @@ async def test_server_exposes_documented_get_quote_tool() -> None:
     documented = json.dumps(output_schema)
     for kind in ("unknown_symbol", "source_unavailable", "parse_failure"):
         assert kind in documented
+
+
+async def test_server_exposes_documented_search_symbol_tool() -> None:
+    async with Client(create_server()) as client:
+        tools = await client.list_tools()
+
+    assert {"get_quote", "search_symbol"} <= {candidate.name for candidate in tools}
+
+    tool = next(candidate for candidate in tools if candidate.name == "search_symbol")
+    assert tool.description is not None
+    assert "KSE-100" in tool.description
+    assert tool.input_schema["properties"]["query"]["type"] == "string"
+    assert tool.input_schema["required"] == ["query"]
+
+    output_schema = tool.output_schema
+    assert output_schema is not None
+    assert {"ok", "query", "results", "count", "error", "meta"} <= set(output_schema["properties"])
+
+    documented = json.dumps(output_schema)
+    for match_type in ("exact_ticker", "ticker_prefix", "name_prefix", "fuzzy"):
+        assert match_type in documented

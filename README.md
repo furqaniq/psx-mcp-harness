@@ -1,9 +1,9 @@
 # psx-mcp
 
 An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
-stdio. The current v0.1 slice ships one tool, `get_quote(symbol)`, with a typed
-domain contract, source metadata, freshness disclosure, and machine-readable
-errors.
+stdio. The current v0.1 slice ships two tools — `get_quote(symbol)` and
+`search_symbol(query)` — with typed domain contracts, source metadata,
+freshness disclosure, and machine-readable errors.
 
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
@@ -147,6 +147,65 @@ Typed error response:
 | `source_unavailable` | Network error, timeout, or non-404 HTTP failure from the source | Yes — later |
 | `parse_failure` | Page loaded but a required quote field is missing or unparseable | No — source changed; fix the client |
 
+### `search_symbol(query: str)`
+
+Resolves a ticker or company name to KSE-100 symbols, offline, from a committed
+snapshot of the index. `query` is case-insensitive, and `&`, punctuation, and
+extra whitespace are normalized (`Oil and Gas Development` matches
+`Oil & Gas Development Company Limited`).
+
+```json
+{
+  "ok": true,
+  "query": "mezan bank",
+  "results": [
+    {
+      "symbol": "MEBL",
+      "name": "Meezan Bank Limited",
+      "sector": "COMMERCIAL BANKS",
+      "match_type": "fuzzy",
+      "score": 0.9524
+    }
+  ],
+  "count": 1,
+  "error": null,
+  "meta": {
+    "source": {
+      "name": "PSX Data Portal (KSE-100 index snapshot)",
+      "url": "https://dps.psx.com.pk/indices/KSE100"
+    },
+    "fetched_at": "2026-12-01T09:00:00Z",
+    "data_timestamp": "2026-11-29T08:05:23Z",
+    "data_age_seconds": 176077,
+    "is_stale": false,
+    "freshness_note": "Symbol index snapshot 2026-11-29 (100 KSE-100 constituents), captured 2026-11-29.",
+    "disclaimer": {
+      "not_investment_advice": true,
+      "data_may_be_delayed": true,
+      "text": "Not investment advice. Data may be delayed and is provided for informational purposes only."
+    }
+  }
+}
+```
+
+| `match_type` | Meaning | Example |
+|---|---|---|
+| `exact_ticker` | The query is the ticker | `OGDC` |
+| `ticker_prefix` | The ticker starts with the query | `HB` → HBL, HUBC |
+| `name_prefix` | The normalised company name starts with the query | `meezan bank` → MEBL |
+| `fuzzy` | `difflib` similarity ≥ 0.75 against the name or its suffix-free core | `mezan bank` → MEBL |
+
+Ranking is tier first (`exact_ticker` > `ticker_prefix` > `name_prefix` >
+`fuzzy`), then `score` descending, then ticker ascending, so ties are
+deterministic. `score` is local to its tier: prefix coverage for prefix
+matches, and the similarity ratio for fuzzy matches. At most 10 results are
+returned.
+
+An unknown, blank, or gibberish query returns `ok: true` with `results: []`,
+`count: 0`, and `error: null` — never a guessed ticker. The snapshot's
+`data_timestamp` is its capture date; a snapshot older than 180 days is marked
+`is_stale` with a note to refresh it.
+
 ## Data source
 
 Quotes come from the PSX Data Portal's server-rendered company page,
@@ -159,10 +218,18 @@ models. PSX publishes a legal notice restricting unauthorised redistribution of
 market data — production reliance is gated on the ToS review tracked in
 `issues/010-source-tos-quota-gate.md`.
 
+Symbol search reads `src/psx_mcp/data/kse100.json`, a committed KSE-100
+snapshot (100 constituents, version 2026-11-29) loaded through
+`importlib.resources`, so no network call is made at search time. Refresh it
+with `uv run python scripts/capture_kse100.py`; see `fixtures/README.md` for
+provenance and the sector-capture policy.
+
 ## Tests and fixtures
 
-`tests/` exercises the tool through FastMCP's in-process client, so schemas and
-metadata are asserted on the real wire payload. HTTP responses are replayed
-with `respx` from a captured company page at
-`fixtures/psx_portal/company_OGDC.html`; see `fixtures/README.md` for its URL,
-capture date, symbol, and selector map.
+`tests/` exercises the tools through FastMCP's in-process client, so schemas and
+metadata are asserted on the real wire payload. Quote HTTP responses are
+replayed with `respx` from a captured company page at
+`fixtures/psx_portal/company_OGDC.html`. Symbol search is tested against the
+committed index itself, including exact, prefix, fuzzy, typo, unknown, and
+tie-breaking cases. See `fixtures/README.md` for URLs, capture dates, and
+selector maps.

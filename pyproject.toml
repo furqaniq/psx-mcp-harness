@@ -1,7 +1,7 @@
 [project]
 name = "psx-mcp"
 version = "0.1.0"
-description = "MCP server exposing Pakistan Stock Exchange quotes with typed errors and source metadata"
+description = "MCP server exposing Pakistan Stock Exchange quotes and symbol search with typed errors and source metadata"
 readme = "README.md"
 authors = [
     { name = "Furqan Iqbal", email = "furqan93@gmail.com" }

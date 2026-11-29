@@ -7,10 +7,10 @@ from typing import Annotated
 from fastmcp import FastMCP
 from pydantic import Field
 
-from psx_mcp.models import QuoteResponse
+from psx_mcp.models import QuoteResponse, SymbolSearchResponse
 from psx_mcp.sources.base import QuoteSource
 from psx_mcp.sources.psx_portal import PSXPortalSource
-from psx_mcp.tools import quotes
+from psx_mcp.tools import quotes, search
 
 
 def create_server(
@@ -38,6 +38,29 @@ def create_server(
         parse_failure) instead of a fabricated quote.
         """
         return await quotes.get_quote(source, symbol, requested_at=now())
+
+    @mcp.tool
+    async def search_symbol(
+        query: Annotated[
+            str,
+            Field(
+                description=(
+                    "Ticker, partial ticker, or company name to look up, e.g. "
+                    "OGDC, 'meezan bank', 'oil and gas' (case-insensitive)."
+                )
+            ),
+        ],
+    ) -> SymbolSearchResponse:
+        """Resolve a ticker or company name to KSE-100 symbols.
+
+        Matching is offline against a committed KSE-100 snapshot. Exact ticker
+        matches rank above ticker prefixes, then company-name prefixes, then
+        fuzzy/typo matches; ties break by ticker. At most 10 results are
+        returned. Unknown input returns an empty ``results`` list rather than a
+        guessed ticker. Every response carries the snapshot source, its capture
+        timestamp, a freshness note, and the not-investment-advice disclaimer.
+        """
+        return search.search_symbol(query, requested_at=now())
 
     return mcp
 
