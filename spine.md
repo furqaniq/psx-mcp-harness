@@ -14,7 +14,7 @@ Mode: normal
 |---|---|
 | Unit/integration tests | `uv run pytest` (fixture-backed, no network) |
 | Lint/format | `uv run ruff check .` and `uv run ruff format --check .` |
-| Typecheck/build | `uv run mypy src` (introduced with the package in issue 001) |
+| Typecheck/build | `uv run mypy src` |
 | E2E | not applicable until issue 016 (Playwright, dashboard) |
 | Dev server | `uv run psx-mcp` (stdio MCP server) |
 
@@ -24,19 +24,19 @@ Commands are established by issue 001 and must stay accurate; update this table 
 
 | # | Issue file | Title | Status | Tests | Commit | Notes |
 |---|---|---|---|---|---|---|
-| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | in_progress | | | Started 2026-11-29 |
-| 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | blocked | | | Blocked by 001 |
-| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | blocked | | | Blocked by 001 |
-| 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | blocked | | | Blocked by 001 |
+| 001 | `issues/001-bootstrap-get-quote.md` | Bootstrap project and `get_quote` vertical slice | done | `uv run pytest` — 13 passed | pending | HTML source client; live OGDC quote verified 2026-11-29 |
+| 002 | `issues/002-symbol-resolution-search.md` | Symbol index and `search_symbol` | todo | | | Unblocked by 001 |
+| 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | todo | | | Unblocked by 001 |
+| 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | todo | | | Unblocked by 001 |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | blocked | | | Blocked by 004 |
-| 006 | `issues/006-company-financials.md` | `get_company_financials` | blocked | | | Blocked by 001 |
+| 006 | `issues/006-company-financials.md` | `get_company_financials` | todo | | | Unblocked by 001 |
 | 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | blocked | | | Blocked by 006 |
 | 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | blocked | | | Blocked by 005 |
 | 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | blocked | | | Blocked by 003 |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
 | 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | blocked | | | Blocked by 002 |
-| 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | blocked | | | Blocked by 001 |
-| 013 | `issues/013-docker-streamable-http-deploy.md` | Docker and Streamable HTTP deploy | blocked | | | Blocked by 001 |
+| 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | todo | | | Unblocked by 001 |
+| 013 | `issues/013-docker-streamable-http-deploy.md` | Docker and Streamable HTTP deploy | todo | | | Unblocked by 001 |
 | 014 | `issues/014-nextjs-status-dashboard.md` | Next.js status dashboard | blocked | | | Blocked by 008 |
 | 015 | `issues/015-psx-agent-chat-proxy.md` | PSX Agent chat and server proxy | blocked | | | Blocked by 013 |
 | 016 | `issues/016-playwright-e2e-ci.md` | Playwright E2E and CI | blocked | | | Blocked by 014 |
@@ -46,7 +46,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 
 ## Current
 
-- Current issue: 001
+- Current issue: none
 - Next issue: 002
 - Started: 2026-11-29
 
@@ -57,10 +57,12 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-11-29 — Each issue is implemented by a dedicated subagent. The orchestrator owns `spine.md`, git state, and the approval gate; the subagent owns one issue's TDD, de-slop, and verification.
 - 2026-11-29 — Commit directly to `main` (no feature branches), one issue per commit series.
 - 2026-11-29 — Open gate (issue 010): scraping ToS and Gemini free-tier quotas must be confirmed before production reliance and unattended schedules.
+- 2026-11-29 — Source change: the PSX Data Portal JSON endpoints now return 404 (market-watch, timeseries, symbols). The working source is the server-rendered company page (`/company/<SYMBOL>`), so issue 001 parses that HTML behind the same narrow `QuoteSource` interface. The PRD's "JSON client" decision is superseded for quotes; sector/financials sources must be re-verified in issues 005–007.
+- 2026-11-29 — Issue 001 note: `previous_close` requires PSX's `LDCP` stat; symbols that omit it return `parse_failure` rather than a derived value (no-fabrication policy).
 
 ## Session log
 
 | Date | Issue | Result | Commit | Notes |
 |---|---|---|---|---|
 | 2026-11-29 | — | setup | `52bc90b` | Preflight, repo created and pushed, scaffold committed |
-| 2026-11-29 | 001 | in_progress | — | Subagent implementing the quote vertical slice |
+| 2026-11-29 | 001 | done | pending | uv project, FastMCP `get_quote`, typed errors, HTML client + real fixture, 13 tests green |

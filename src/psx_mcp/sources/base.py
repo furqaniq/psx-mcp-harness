@@ -1,0 +1,17 @@
+"""Narrow, source-agnostic data-access interface."""
+
+from typing import Protocol
+
+from psx_mcp.models import Quote, SourceRef
+
+
+class QuoteSource(Protocol):
+    """A source that can resolve one symbol to a validated quote."""
+
+    def source_ref(self, symbol: str) -> SourceRef:
+        """Return provenance for the source that answers ``symbol``."""
+        ...
+
+    async def get_quote(self, symbol: str) -> Quote:
+        """Return the quote for ``symbol`` or raise :class:`QuoteSourceError`."""
+        ...
