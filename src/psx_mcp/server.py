@@ -9,10 +9,10 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from psx_mcp.cache import AsyncTTLCache
-from psx_mcp.models import QuoteResponse, SymbolSearchResponse
+from psx_mcp.models import QuoteResponse, SectorListResponse, SymbolSearchResponse
 from psx_mcp.sources.base import QuoteSource
 from psx_mcp.sources.psx_portal import PSXPortalSource
-from psx_mcp.tools import quotes, search
+from psx_mcp.tools import quotes, search, sectors
 
 
 def create_server(
@@ -76,6 +76,18 @@ def create_server(
         timestamp, a freshness note, and the not-investment-advice disclaimer.
         """
         return search.search_symbol(query, requested_at=now())
+
+    @mcp.tool
+    async def list_sectors() -> SectorListResponse:
+        """List the canonical PSX sector names.
+
+        Returns every sector name accepted by ``get_sector_performance``,
+        deterministically sorted. The taxonomy is a committed, versioned
+        offline fixture, so this tool makes no network requests. The response
+        carries a count, the taxonomy source and capture timestamp, a freshness
+        note, and the not-investment-advice disclaimer.
+        """
+        return sectors.list_sectors(requested_at=now())
 
     return mcp
 

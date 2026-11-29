@@ -132,6 +132,39 @@ class SymbolIndex(BaseModel):
         return self
 
 
+class SectorTaxonomySources(BaseModel):
+    """Where the committed sector taxonomy was derived from."""
+
+    sectors: str
+    note: str
+
+
+class SectorTaxonomy(BaseModel):
+    """Versioned, committed canonical PSX sector names."""
+
+    version: str
+    captured_at: datetime
+    sector_count: int
+    sources: SectorTaxonomySources
+    sectors: list[str]
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> Self:
+        if not self.sectors:
+            raise ValueError("sector taxonomy is empty")
+        if self.sector_count != len(self.sectors):
+            raise ValueError(
+                f"sector_count {self.sector_count} does not match {len(self.sectors)} sectors"
+            )
+        if len(set(self.sectors)) != len(self.sectors):
+            raise ValueError("sector taxonomy contains duplicate names")
+        if self.sectors != sorted(self.sectors):
+            raise ValueError("sector taxonomy is not sorted")
+        if any(name != name.strip() or name != name.upper() for name in self.sectors):
+            raise ValueError("sector names must be canonical uppercase")
+        return self
+
+
 class SymbolMatch(SymbolEntry):
     """A symbol that matched a query, with its match tier and tier-local score."""
 
@@ -145,6 +178,16 @@ class SymbolSearchResponse(BaseModel):
     ok: bool
     query: str
     results: list[SymbolMatch]
+    count: int
+    error: ToolError | None = None
+    meta: ResponseMeta
+
+
+class SectorListResponse(BaseModel):
+    """Envelope returned by ``list_sectors``."""
+
+    ok: bool
+    sectors: list[str]
     count: int
     error: ToolError | None = None
     meta: ResponseMeta

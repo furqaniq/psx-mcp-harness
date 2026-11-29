@@ -19,11 +19,11 @@ ticker ascending, so results are deterministic.
 
 import difflib
 import json
-import re
 from functools import lru_cache
 from importlib.resources import files
 
 from psx_mcp.models import MatchType, SymbolEntry, SymbolIndex, SymbolMatch
+from psx_mcp.text import normalize_text
 
 _DATASET = ("data", "kse100.json")
 MAX_RESULTS = 10
@@ -46,7 +46,7 @@ def load_index() -> SymbolIndex:
 
 def search(query: str, index: SymbolIndex | None = None) -> list[SymbolMatch]:
     """Rank indexed symbols against ``query``; unknown queries return ``[]``."""
-    normalized = _normalize(query)
+    normalized = normalize_text(query)
     if not normalized:
         return []
 
@@ -64,7 +64,7 @@ def _match_entry(entry: SymbolEntry, query: str) -> SymbolMatch | None:
     if entry.symbol.startswith(query):
         return _match(entry, MatchType.TICKER_PREFIX, len(query) / len(entry.symbol))
 
-    name = _normalize(entry.name)
+    name = normalize_text(entry.name)
     if name.startswith(query):
         return _match(entry, MatchType.NAME_PREFIX, len(query) / len(name))
 
@@ -101,9 +101,3 @@ def _match(entry: SymbolEntry, match_type: MatchType, score: float) -> SymbolMat
         match_type=match_type,
         score=round(score, 4),
     )
-
-
-def _normalize(text: str) -> str:
-    """Fold case, expand ``&`` and punctuation, and collapse whitespace."""
-    expanded = text.upper().replace("&", " AND ")
-    return " ".join(re.sub(r"[^A-Z0-9]+", " ", expanded).split())

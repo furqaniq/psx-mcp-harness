@@ -49,3 +49,20 @@ async def test_server_exposes_documented_search_symbol_tool() -> None:
     documented = json.dumps(output_schema)
     for match_type in ("exact_ticker", "ticker_prefix", "name_prefix", "fuzzy"):
         assert match_type in documented
+
+
+async def test_server_exposes_list_sectors_tool() -> None:
+    async with Client(create_server()) as client:
+        tools = await client.list_tools()
+
+    assert {"get_quote", "search_symbol", "list_sectors"} <= {tool.name for tool in tools}
+
+    tool = next(candidate for candidate in tools if candidate.name == "list_sectors")
+    assert tool.description is not None
+    assert "PSX" in tool.description
+    assert tool.input_schema.get("properties", {}) == {}
+    assert tool.input_schema.get("required", []) == []
+
+    output_schema = tool.output_schema
+    assert output_schema is not None
+    assert {"ok", "sectors", "count", "error", "meta"} <= set(output_schema["properties"])
