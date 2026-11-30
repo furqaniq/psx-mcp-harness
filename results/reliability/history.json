@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "reliability",
-  "updated_at": "2026-11-30T19:16:10.892535Z",
+  "updated_at": "2026-11-30T19:30:37.312874Z",
   "runs": [
     {
       "schema_version": 1,
@@ -161,6 +161,168 @@
           "description": "Every successful response carries the not-investment-advice disclaimer",
           "status": "passed",
           "duration_ms": 51,
+          "error": null
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "reliability",
+      "run_id": "run-20261130T193037Z-886fe9",
+      "started_at": "2026-11-30T19:30:35.260723Z",
+      "finished_at": "2026-11-30T19:30:37.312874Z",
+      "duration_ms": 2052,
+      "mode": "fixture",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "0.1.0",
+        "git_sha": "1531d0c",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "pass_rate": 1.0
+      },
+      "cases": [
+        {
+          "id": "quote.schema",
+          "tool": "get_quote",
+          "description": "Quote payload matches the domain schema",
+          "status": "passed",
+          "duration_ms": 206,
+          "error": null
+        },
+        {
+          "id": "quote.sanity",
+          "tool": "get_quote",
+          "description": "Quote numeric values obey sanity bounds",
+          "status": "passed",
+          "duration_ms": 55,
+          "error": null
+        },
+        {
+          "id": "quote.consistency",
+          "tool": "get_quote",
+          "description": "Quote change and percent change agree with price and previous close",
+          "status": "passed",
+          "duration_ms": 53,
+          "error": null
+        },
+        {
+          "id": "quote.unknown_symbol",
+          "tool": "get_quote",
+          "description": "Unknown ticker returns a typed error, never a fabricated quote",
+          "status": "passed",
+          "duration_ms": 35,
+          "error": null
+        },
+        {
+          "id": "search.exact_ticker",
+          "tool": "search_symbol",
+          "description": "An exact ticker ranks first with the strongest match tier",
+          "status": "passed",
+          "duration_ms": 36,
+          "error": null
+        },
+        {
+          "id": "search.fuzzy_name",
+          "tool": "search_symbol",
+          "description": "A misspelled company name resolves to the canonical ticker",
+          "status": "passed",
+          "duration_ms": 52,
+          "error": null
+        },
+        {
+          "id": "search.unknown_empty",
+          "tool": "search_symbol",
+          "description": "Unknown input returns an empty successful result, not a guessed ticker",
+          "status": "passed",
+          "duration_ms": 29,
+          "error": null
+        },
+        {
+          "id": "search.kse100_coverage",
+          "tool": "search_symbol",
+          "description": "Every KSE-100 ticker resolves to itself with 100% coverage",
+          "status": "passed",
+          "duration_ms": 327,
+          "error": null
+        },
+        {
+          "id": "sectors.list_taxonomy",
+          "tool": "list_sectors",
+          "description": "Sector list matches the complete canonical taxonomy",
+          "status": "passed",
+          "duration_ms": 32,
+          "error": null
+        },
+        {
+          "id": "sector.schema",
+          "tool": "get_sector_performance",
+          "description": "Sector performance payload matches the domain schema",
+          "status": "passed",
+          "duration_ms": 68,
+          "error": null
+        },
+        {
+          "id": "sector.aggregate_consistency",
+          "tool": "get_sector_performance",
+          "description": "Sector counts, movers, and index-null notes agree with the KSE-100 fixture",
+          "status": "passed",
+          "duration_ms": 92,
+          "error": null
+        },
+        {
+          "id": "sector.unknown_sector",
+          "tool": "get_sector_performance",
+          "description": "Unknown sector returns a typed error without fetching the index page",
+          "status": "passed",
+          "duration_ms": 37,
+          "error": null
+        },
+        {
+          "id": "financials.schema",
+          "tool": "get_company_financials",
+          "description": "Company financials payload matches the domain schema",
+          "status": "passed",
+          "duration_ms": 77,
+          "error": null
+        },
+        {
+          "id": "financials.pe_plausibility",
+          "tool": "get_company_financials",
+          "description": "P/E is null or within the plausible 0-500 range",
+          "status": "passed",
+          "duration_ms": 91,
+          "error": null
+        },
+        {
+          "id": "financials.nulls_have_reasons",
+          "tool": "get_company_financials",
+          "description": "Every null financial field carries a non-empty missing_fields reason",
+          "status": "passed",
+          "duration_ms": 65,
+          "error": null
+        },
+        {
+          "id": "financials.unknown_symbol",
+          "tool": "get_company_financials",
+          "description": "Unknown ticker returns a typed error, never defaulted financials",
+          "status": "passed",
+          "duration_ms": 43,
+          "error": null
+        },
+        {
+          "id": "envelope.disclaimer",
+          "tool": "list_sectors",
+          "description": "Every successful response carries the not-investment-advice disclaimer",
+          "status": "passed",
+          "duration_ms": 27,
           "error": null
         }
       ]
