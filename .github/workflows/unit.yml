@@ -41,7 +41,9 @@ jobs:
 
       - name: Reliability results
         if: always()
-        run: uv run pytest -m reliability --reliability-results results/reliability/history.json
+        env:
+          PSX_RELIABILITY_RESULTS: results/reliability/history.json
+        run: uv run pytest -m reliability
 
       - name: Commit reliability history
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'

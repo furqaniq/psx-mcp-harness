@@ -1,10 +1,14 @@
 """Pytest hooks that collect reliability cases and write results JSON.
 
-The hooks are thin and optional: ``tests/conftest.py`` delegates to them, and
-they write nothing unless ``--reliability-results PATH`` is supplied. A failed
-run still writes because collection happens in ``pytest_sessionfinish``.
+The hooks are thin and optional: ``conftest.py`` at the repository root
+delegates to them, and they write nothing unless ``--reliability-results PATH``
+or ``PSX_RELIABILITY_RESULTS`` is set. The environment variable exists because
+CI runners can reject a conftest-declared CLI option during early argument
+parsing; either path works. A failed run still writes because collection
+happens in ``pytest_sessionfinish``.
 """
 
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -28,6 +32,7 @@ from psx_mcp.harness.results import (
 RELIABILITY_MARKER = "reliability"
 REQUIRED_MARKER_KWARGS = ("tool", "case", "description")
 RESULTS_OPTION = "--reliability-results"
+RESULTS_ENV = "PSX_RELIABILITY_RESULTS"
 
 
 @dataclass
@@ -51,6 +56,19 @@ def detect_mode(mark_expression: str | None) -> Literal["fixture", "live"]:
     return "fixture"
 
 
+def resolve_results_path(cli_value: str | None, env_value: str | None) -> str | None:
+    """Prefer the CLI option, then the environment variable; ignore blanks."""
+    for candidate in (cli_value, env_value):
+        if candidate and candidate.strip():
+            return candidate.strip()
+    return None
+
+
+def _results_path(config: pytest.Config) -> str | None:
+    cli_value = config.getoption("reliability_results", default=None)
+    return resolve_results_path(cli_value, os.environ.get(RESULTS_ENV))
+
+
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Register the optional results-output path."""
     group = parser.getgroup("psx-mcp")
@@ -59,7 +77,10 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         dest="reliability_results",
         metavar="PATH",
         default=None,
-        help="Write a reliability results-JSON run record to PATH.",
+        help=(
+            "Write a reliability results-JSON run record to PATH. "
+            f"The {RESULTS_ENV} environment variable is accepted as a fallback."
+        ),
     )
 
 
@@ -115,7 +136,7 @@ def pytest_runtest_logreport(report: TestReport) -> None:
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     """Write one run record when results output is requested and cases ran."""
-    raw_path = session.config.getoption("reliability_results", default=None)
+    raw_path = _results_path(session.config)
     if not raw_path:
         return
 

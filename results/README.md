@@ -82,9 +82,18 @@ appending a 51st drops the oldest run.
 uv run pytest -m reliability --reliability-results results/reliability/history.json
 ```
 
-The write is atomic (temporary file plus replace) and appends to existing
-history. A malformed existing file fails loudly instead of being overwritten.
-Plain `uv run pytest` never writes this file.
+`PSX_RELIABILITY_RESULTS` is an equivalent fallback for environments where a
+conftest-declared CLI option is not available during early argument parsing;
+CI uses it:
+
+```bash
+PSX_RELIABILITY_RESULTS=results/reliability/history.json uv run pytest -m reliability
+```
+
+The CLI option wins when both are set. The write is atomic (temporary file plus
+replace) and appends to existing history. A malformed existing file fails
+loudly instead of being overwritten. Plain `uv run pytest` never writes this
+file.
 
 ## CI behavior
 

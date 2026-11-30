@@ -32,7 +32,7 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | done | `uv run pytest` — 99 passed | `33558b4` | KSE-100-derived aggregates; no official sector index level |
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | `1927542` | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
 | 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | `684bce1` | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
-| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 216 passed; `-m reliability` — 17 passed | pending | Shared validators, results history, network guard, unit CI |
+| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 216 passed; `-m reliability` — 17 passed | `e618348` | Shared validators, results history, network guard, unit CI |
 | 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | blocked | | | Blocked by 010 (HITL gate); 003 and 008 now done |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
 | 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked by 002 |
@@ -82,4 +82,4 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | 005 | done | `33558b4` | KSE-100-derived sector aggregates, 15 new offline tests, 99 total |
 | 2026-11-30 | 006 | done | `1927542` | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
 | 2026-11-30 | 007 | done | `684bce1` | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |
-| 2026-12-01 | 008 | done | pending | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI, 216 tests |
+| 2026-12-01 | 008 | done | `e618348` | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI, 216 tests |

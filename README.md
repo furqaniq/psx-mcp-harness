@@ -548,6 +548,10 @@ Record a run to the committed history with:
 uv run pytest -m reliability --reliability-results results/reliability/history.json
 ```
 
+CI records the same run through `PSX_RELIABILITY_RESULTS`, which is equivalent
+when a conftest-declared CLI option is unavailable during early argument
+parsing.
+
 Results are appended to `results/reliability/history.json` (newest last,
 capped at 50 runs) with mode, environment, per-case detail, and pass rate. The
 dashboard consumes only that file; see `results/README.md` for the schema and
