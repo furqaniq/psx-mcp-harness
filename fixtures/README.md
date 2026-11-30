@@ -77,3 +77,24 @@ The script refuses to write a dataset unless it parses exactly 100 rows.
 The same legal-notice caveat applies: this is a development artifact pending
 the ToS review in issue 010.
 
+## `psx_filings/OGDC-2026Q1-quarterly-report.pdf`
+
+Real PSX quarterly filing used by the offline PDF-parser tests in
+`tests/test_pdf_filing.py`. Provenance is recorded alongside it in
+`OGDC-2026Q1-quarterly-report.provenance.json`:
+
+| | |
+|---|---|
+| URL | `https://dps.psx.com.pk/download/document/288050.pdf` |
+| Document | 288050 — "Transmission of Quarterly Report for the Period Ended September 30, 2026" |
+| Announced | 2026-10-30 |
+| Retrieved | 2026-11-30 |
+| Size / pages | 1,882,032 bytes, 64 pages |
+| SHA-256 | `7578698baff711412a7725ca158866b88aa4134e255d2c484fad4a075060b515` |
+
+The parser reads text lines (`extract_text()`), not `extract_tables()`: the
+statements contain merged cells that make table extraction unreliable. It reads
+only the first (unconsolidated) occurrence of each anchor, so the consolidated
+section later in the report is ignored. The `.pdf` file is committed unchanged;
+tests verify the anchors offline and never download it.
+

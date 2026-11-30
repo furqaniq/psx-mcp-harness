@@ -1,5 +1,6 @@
 """FastMCP server entrypoint."""
 
+import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -16,11 +17,15 @@ from psx_mcp.models import (
     SectorPerformanceResponse,
     SymbolSearchResponse,
 )
-from psx_mcp.sources.base import FinancialsSource, QuoteSource, SectorSource
+from psx_mcp.sources.base import FilingSource, FinancialsSource, QuoteSource, SectorSource
 from psx_mcp.sources.company_financials import PSXFinancialsSource
 from psx_mcp.sources.kse100 import KSE100Source
+from psx_mcp.sources.pdf_filing import PSXFilingsSource
 from psx_mcp.sources.psx_portal import PSXPortalSource
 from psx_mcp.tools import financials, quotes, search, sectors
+
+ENRICHMENT_ENV = "PSX_MCP_FILING_ENRICHMENT"
+LOCAL_DIR_ENV = "PSX_MCP_FILING_LOCAL_DIR"
 
 
 def create_server(
@@ -29,13 +34,27 @@ def create_server(
     cache: AsyncTTLCache | None = None,
     sector_source: SectorSource | None = None,
     financials_source: FinancialsSource | None = None,
+    filing_source: FilingSource | None = None,
+    filing_local_dir: str | None = None,
 ) -> FastMCP:
-    """Build the MCP server, optionally with injected sources, clock, and cache."""
+    """Build the MCP server, optionally with injected sources, clock, and cache.
+
+    PDF filing enrichment is opt-in because PSX serves these documents slowly.
+    It is enabled by an injected ``filing_source``, a truthy
+    ``PSX_MCP_FILING_ENRICHMENT``, or a ``PSX_MCP_FILING_LOCAL_DIR`` override.
+    """
     now = clock or (lambda: datetime.now(UTC))
     source = quote_source or PSXPortalSource()
     sector_client = sector_source or KSE100Source()
     financials_client = financials_source or PSXFinancialsSource()
     quote_cache = cache if cache is not None else AsyncTTLCache(clock=now)
+
+    local_dir = filing_local_dir or os.environ.get(LOCAL_DIR_ENV) or None
+    filing_client = filing_source
+    if filing_client is None and (_env_truthy(ENRICHMENT_ENV) or local_dir is not None):
+        filing_client = PSXFilingsSource(local_dir=local_dir)
+
+    close_targets = (source, sector_client, financials_client, filing_client)
 
     @asynccontextmanager
     async def lifespan(_: FastMCP) -> AsyncIterator[dict[str, object]]:
@@ -43,8 +62,8 @@ def create_server(
             yield {}
         finally:
             closed: set[int] = set()
-            for target in (source, sector_client, financials_client):
-                if id(target) in closed:
+            for target in close_targets:
+                if target is None or id(target) in closed:
                     continue
                 closed.add(id(target))
                 close = getattr(target, "aclose", None)
@@ -91,9 +110,19 @@ def create_server(
         publish structured values for them; they are never guessed. Unknown
         symbols return a typed unknown_symbol error, page drift a parse_failure,
         and source outages a source_unavailable error.
+
+        When PDF filing enrichment is enabled, an optional ``filing`` block
+        reports the filing's status and which null fields it filled. A corrupt
+        or unavailable filing is reported there while the structured response
+        still succeeds; a bad filing never fails the tool.
         """
         return await financials.get_company_financials(
-            financials_client, symbol, requested_at=now(), cache=quote_cache
+            financials_client,
+            symbol,
+            requested_at=now(),
+            cache=quote_cache,
+            filing_source=filing_client,
+            filing_cache=quote_cache,
         )
 
     @mcp.tool
@@ -160,6 +189,11 @@ def create_server(
         )
 
     return mcp
+
+
+def _env_truthy(name: str) -> bool:
+    raw = os.environ.get(name)
+    return raw is not None and raw.strip().lower() in {"1", "true", "yes"}
 
 
 def main() -> None:

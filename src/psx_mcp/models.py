@@ -4,7 +4,7 @@ Source payloads are validated into these models at the data-access boundary;
 raw portal field names never reach the MCP tool output.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal, Self
 
@@ -281,6 +281,63 @@ class MissingField(BaseModel):
     reason: str = Field(min_length=1)
 
 
+class FilingStatus(StrEnum):
+    """Outcome of optional filing enrichment for one company."""
+
+    PARSED = "parsed"
+    NOT_INDEXED = "not_indexed"
+    PARSE_FAILURE = "parse_failure"
+    SOURCE_UNAVAILABLE = "source_unavailable"
+
+
+class FilingInfo(BaseModel):
+    """Whether a PDF filing enriched the structured financials, and from where.
+
+    ``fields_used`` names the financial fields whose values came from the
+    filing. ``notes`` carries provenance and cross-check notes, such as a live
+    market cap disagreeing with a period-end prose figure; a disagreement is
+    never used to overwrite a page value.
+    """
+
+    source: SourceRef
+    status: FilingStatus
+    period_label: str | None = None
+    period_end: date | None = None
+    fields_used: list[str] = Field(default_factory=list)
+    error: ToolError | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
+class FilingFinancials(BaseModel):
+    """Values parsed from one PSX financial-statement PDF.
+
+    Required fields come from mandatory statement anchors and are validated
+    before this model is built. Optional fields are ``None`` with a reason in
+    ``missing_fields`` rather than a guessed value.
+    """
+
+    symbol: str
+    period_end: date
+    period_label: str
+    eps_current_quarter: float
+    eps_year_ago_quarter: float
+    eps_annual: float | None = None
+    pe_inputs_note: str
+    dividend_per_share: float | None = None
+    market_cap: float | None = None
+    market_cap_as_of: date | None = None
+    market_cap_note: str | None = None
+    shares_outstanding: int | None = None
+    total_equity: float
+    book_value_per_share: float | None = None
+    book_value_note: str | None = None
+    missing_fields: list[MissingField] = Field(default_factory=list)
+    source: SourceRef
+    document_title: str | None = None
+    announced_on: date | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
 class CompanyFinancials(BaseModel):
     """Published and explicitly derived fundamentals for one PSX company.
 
@@ -309,6 +366,9 @@ class CompanyFinancials(BaseModel):
     book_value_per_share: float | None = None
     data_timestamp: datetime | None = None
     missing_fields: list[MissingField] = Field(default_factory=list)
+    # Omitted from the serialized payload when no filing source is configured,
+    # so responses stay byte-identical to the pre-enrichment contract.
+    filing: FilingInfo | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class CompanyFinancialsResponse(BaseModel):

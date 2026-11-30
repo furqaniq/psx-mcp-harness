@@ -288,6 +288,118 @@ are quote-level data. An unknown sector returns `unknown_sector` and points at
 `list_sectors()`; a known sector with no mapped constituents returns
 `empty_sector` rather than a zero-filled performance.
 
+### `get_company_financials(symbol: str)`
+
+Returns published and explicitly derived fundamentals from the PSX company
+page: EPS TTM (derived only from the latest annual and quarterly EPS rows, with
+its calculation in `eps_ttm_basis`), latest quarter and annual EPS with period
+labels, P/E (TTM), market cap, shares outstanding, sector, source, timestamp,
+cache status, and the disclaimer. Every nullable field that the page does not
+publish is `null` with a reason in `missing_fields`; nothing is guessed.
+
+An optional PDF filing can enrich the response. When it is enabled, the
+payload carries a `filing` block; when it is disabled, the block is omitted and
+the response is exactly the pre-enrichment shape:
+
+```json
+{
+  "ok": true,
+  "financials": {
+    "symbol": "OGDC",
+    "eps_ttm": 61.04,
+    "eps_latest_quarter": 13.6,
+    "eps_latest_quarter_label": "Q1 2027",
+    "last_dividend": 5.0,
+    "market_cap": 1333373822570.0,
+    "shares_outstanding": 4300928400,
+    "book_value_per_share": 366.81,
+    "missing_fields": [
+      {"field": "dividend_yield", "reason": "The company page has no structured dividend-yield field."}
+    ],
+    "filing": {
+      "source": {
+        "name": "PSX filing (quarterly report)",
+        "url": "https://dps.psx.com.pk/download/document/288050.pdf"
+      },
+      "status": "parsed",
+      "period_label": "Q1 2027",
+      "period_end": "2026-09-30",
+      "fields_used": ["last_dividend", "book_value_per_share"],
+      "error": null,
+      "notes": ["Cross-check (not overwritten): ..."]
+    }
+  },
+  "error": null,
+  "meta": {
+    "source": {
+      "name": "PSX Data Portal (company financials)",
+      "url": "https://dps.psx.com.pk/company/OGDC"
+    },
+    "cache": {"status": "miss", "age_seconds": 0, "ttl_seconds": 86400}
+  }
+}
+```
+
+#### PDF filing enrichment (opt-in)
+
+The company page has no structured dividend, book-value, or period-end
+market-cap field. A registered PSX filing PDF can fill only the fields the page
+leaves `null`. Enrichment is **off by default**: PSX serves filing PDFs at about
+10 KB/s, so a cold 1.8 MB download takes roughly 3 minutes (measured
+2026-11-30). Leaving it off keeps the normal tool latency unchanged.
+
+| Variable | Effect |
+|---|---|
+| `PSX_MCP_FILING_ENRICHMENT` | `1`/`true`/`yes` enables filing enrichment through the committed registry |
+| `PSX_MCP_FILING_LOCAL_DIR` | Reads `<SYMBOL>.pdf` from this directory instead of the registered URL; operator/dev override, also enables enrichment |
+
+The registry at `src/psx_mcp/data/filings.json` maps a symbol to its filing URL,
+title, and announcement date. Only `OGDC` is registered for now. A symbol that
+is absent from the registry reports `filing.status: "not_indexed"` with a note
+and makes no network call. Registered filings are fetched through the same
+polite HTTP client but with a document-tuned 300 s total budget and no
+transport retries, so a slow PDF cannot stall the server indefinitely while a
+normal ~1.8 MB filing still has room to finish. The shared HTML/JSON policy is
+unchanged. A successfully parsed filing is cached for the fundamentals TTL
+(24 h); failures are not cached.
+
+**Fallback:** a bad filing never fails the tool. If the PDF is corrupt,
+inconsistent, or unavailable, the structured financials still return
+`ok=true`, with `filing.status` set to `parse_failure` or `source_unavailable`
+and the typed error in `filing.error`. The parser and source still raise the
+typed `QuoteSourceError` when called directly, so the error is not hidden from
+tests or other callers.
+
+**Merge rules:** the company page is primary and a non-null page value is never
+overwritten. The filing fills only nulls (`last_dividend`,
+`book_value_per_share`, `shares_outstanding`, `market_cap`,
+`eps_latest_quarter`, and a Q1-only `eps_ttm` when annual and both quarters
+exist). Every field it fills is removed from `missing_fields` and named in
+`filing.fields_used`. Non-null disagreements become cross-check notes instead
+of overwrites; for example, a live market cap is kept when the period-end prose
+figure differs.
+
+#### Known limitations
+
+- The filing registry covers **OGDC only**; every other symbol reports
+  `not_indexed`.
+- Parsed statements are **unaudited interim** figures, not annual audited
+  accounts.
+- The period-end market cap is a **prose figure rounded to billions** (about
+  four significant figures), not a closing price multiplied by shares.
+- Book value per share is **derived** from total equity and **average** shares
+  outstanding; it is not a PSX-published value.
+- Parsing takes the **first occurrence** of each anchor, so the consolidated
+  section later in the same report is ignored.
+- Only **text-based PDFs** are supported. Scanned/image PDFs without a text
+  layer fail with `parse_failure`; there is no OCR.
+- A filing can roll `eps_ttm` forward only for a **Q1** report. The parser
+  extracts the current and year-ago quarter, which is enough to replace one
+  quarter in the annual figure; later quarters leave a null TTM rather than a
+  wrong estimate.
+- The parser targets the committed OGDC layout. Other issuers' filings may use
+  different anchors and fail as `parse_failure` rather than guess.
+
 ## Caching and polite HTTP access
 
 Quote requests pass through an in-memory TTL cache that also acts as an outage
@@ -302,7 +414,9 @@ variable:
 | Variable | Default | Meaning |
 |---|---|---|
 | `PSX_MCP_QUOTE_TTL_SECONDS` | `120` | Quote cache TTL (1–5 minute band); also used for the KSE-100 sector table |
-| `PSX_MCP_FUNDAMENTALS_TTL_SECONDS` | `86400` | Reserved long TTL for financials (24h) |
+| `PSX_MCP_FUNDAMENTALS_TTL_SECONDS` | `86400` | Financials and parsed-filing cache TTL (24h) |
+| `PSX_MCP_FILING_ENRICHMENT` | unset | `1`/`true`/`yes` enables opt-in PDF filing enrichment |
+| `PSX_MCP_FILING_LOCAL_DIR` | unset | Read `<SYMBOL>.pdf` from this directory instead of downloading; also enables enrichment |
 | `PSX_MCP_HTTP_MAX_ATTEMPTS` | `3` | Total attempts for 429/5xx and transport failures |
 | `PSX_MCP_HTTP_MAX_TRANSPORT_RETRIES` | `1` | Retries for connect/read timeouts and connect errors |
 | `PSX_MCP_HTTP_BACKOFF_BASE_SECONDS` | `0.5` | Base delay for exponential backoff |
@@ -385,5 +499,13 @@ a 429. Symbol search is tested against the committed index itself,
 including exact, prefix, fuzzy, typo, unknown, and tie-breaking cases. Sector
 performance is replayed from `fixtures/psx_portal/kse100.html` and checked for
 schema, aggregate counts, weighted change, mover ordering, unknown and empty
-sectors, table caching, and stale-serve on outage. See `fixtures/README.md` for
-URLs, capture dates, and selector maps.
+sectors, table caching, and stale-serve on outage. PDF filing parsing
+(`tests/test_pdf_filing.py`) runs offline against the real 64-page OGDC report
+in `fixtures/psx_filings/`: it asserts the EPS, dividend, market cap, equity,
+share count, and derived book value; corrupt, truncated, and arithmetically
+inconsistent PDFs return `parse_failure` with no partial object; an optional
+field that is missing stays `null` with a reason; registry misses return
+`not_indexed` without a network call; merge rules preserve page values and
+remove filled `missing_fields`; a bad filing falls back gracefully; filing
+parsing is cached for 24 h; and the HTTP path is replayed with `respx`. See
+`fixtures/README.md` for URLs, capture dates, and selector maps.

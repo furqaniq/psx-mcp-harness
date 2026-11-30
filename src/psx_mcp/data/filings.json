@@ -1,0 +1,12 @@
+{
+  "version": "2026-11-30",
+  "captured_at": "2026-11-30T00:00:00Z",
+  "notes": "Committed PSX filing registry. Only symbols listed here are enriched from a PDF filing; an absent symbol is reported as not_indexed, not as an error. Add an entry only after recording the PDF as a fixture and verifying its anchors.",
+  "filings": {
+    "OGDC": {
+      "url": "https://dps.psx.com.pk/download/document/288050.pdf",
+      "title": "Transmission of Quarterly Report for the Period Ended September 30, 2026",
+      "announced_on": "2026-10-30"
+    }
+  }
+}

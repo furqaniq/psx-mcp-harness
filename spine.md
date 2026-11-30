@@ -29,8 +29,8 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | done | `uv run pytest` — 72 passed | `aaada6f` | 2 min quote TTL, stale-serve, coalescing, robots + backoff; live 5/5 cold calls |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | done | `uv run pytest` — 84 passed | `3b75ab1` | 36-name fixture, offline `list_sectors`, shared normalizer |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | done | `uv run pytest` — 99 passed | `33558b4` | KSE-100-derived aggregates; no official sector index level |
-| 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | pending | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
-| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | todo | | | Unblocked by 006 |
+| 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | `1927542` | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
+| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | pending | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
 | 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | todo | | | Unblocked by 005 |
 | 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 003 |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
@@ -47,7 +47,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 007
+- Next issue: 008
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -63,6 +63,8 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-11-29 — HTTP defaults from live measurement (3.3–28s page loads): 20s per-request timeout, 45s per-call deadline, one transport retry, 3 attempts for 429/5xx, keep-alive client closed by the server lifespan.
 - 2026-11-29 — Sector taxonomy: the KSE-100 capture already yields the 36 real PSX sector names, so issue 004 derives its versioned fixture from those company pages instead of scraping further. `/sector-summary` is a JS shell with no server-rendered table and no XHR; `/indices/BKTI` returned no usable payload.
 - 2026-11-29 — Issue 005 decision (user-approved): compute sector performance from the real KSE-100 constituent table (SYMBOL, NAME, LDCP, CURRENT, CHANGE, CHANGE (%), IDX WTG (%), IDX POINT, VOLUME) plus the committed sector map. No official per-sector index level is served, so `index_value` is null with a note; sector contribution comes from summed `IDX POINT` and index-weight-weighted change.
+- 2026-11-30 — Issue 007 source decision: the structured company page stays the primary financials source; a PDF filing is a supplementary source merged only where it adds a value (dividend, book value, missing quarter/market-cap fields), and the page value wins on conflict. PDFs are indexed by a small committed symbol→filing registry, not guessed per symbol. An unparseable/unavailable filing degrades to the structured result and surfaces a typed `parse_failure`/`source_unavailable` in the response's filing block; it does not fail the whole tool. The parser itself raises the typed error.
+- 2026-11-30 — Issue 007 fixture: real PSX filing document 288050, OGDC "Transmission of Quarterly Report for the Period Ended September 30, 2026" (announced 2026-10-30), 64 pages. It publishes Q1-2027 EPS 13.60, Q1-2026 EPS 8.91, dividend Rs 5.00/share, market cap Rs 1,362 billion as of 2026-09-30, equity components summing to Rs 1,577,617,473 thousand, and 4,300,928 thousand average shares. Measured live PDF throughput 11,389 B/s (165s for 1.8 MB); a full live enriched call parsed in 213.61s, which is why enrichment stays opt-in.
 
 ## Session log
 
@@ -74,4 +76,5 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | 003 | done | `aaada6f` | TTL cache, stale-serve, coalescing, polite HTTP with robots + backoff, 72 tests |
 | 2026-11-29 | 004 | done | `3b75ab1` | 36-sector taxonomy fixture, offline `list_sectors`, 84 tests |
 | 2026-11-29 | 005 | done | `33558b4` | KSE-100-derived sector aggregates, 15 new offline tests, 99 total |
-| 2026-11-30 | 006 | done | pending | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
+| 2026-11-30 | 006 | done | `1927542` | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
+| 2026-11-30 | 007 | done | pending | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |

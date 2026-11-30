@@ -1,0 +1,13 @@
+{
+  "symbol": "OGDC",
+  "document_id": 288050,
+  "title": "Transmission of Quarterly Report for the Period Ended September 30, 2026",
+  "announced_on": "2026-10-30",
+  "period_end": "2026-09-30",
+  "url": "https://dps.psx.com.pk/download/document/288050.pdf",
+  "retrieved_on": "2026-11-30",
+  "sha256": "7578698baff711412a7725ca158866b88aa4134e255d2c484fad4a075060b515",
+  "bytes": 1882032,
+  "page_count": 64,
+  "notes": "Real PSX filing used by the offline PDF-parser tests. Parsing uses text lines from pdfplumber, not table extraction, because merged cells make extract_tables() unreliable. Only the first (unconsolidated) occurrence of each anchor is parsed."
+}

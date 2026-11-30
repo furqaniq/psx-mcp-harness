@@ -2,7 +2,13 @@
 
 from typing import Protocol
 
-from psx_mcp.models import CompanyFinancials, KSE100Snapshot, Quote, SourceRef
+from psx_mcp.models import (
+    CompanyFinancials,
+    FilingFinancials,
+    KSE100Snapshot,
+    Quote,
+    SourceRef,
+)
 
 
 class QuoteSource(Protocol):
@@ -38,4 +44,20 @@ class FinancialsSource(Protocol):
 
     async def get_financials(self, symbol: str) -> CompanyFinancials:
         """Return financials for ``symbol`` or raise :class:`QuoteSourceError`."""
+        ...
+
+
+class FilingSource(Protocol):
+    """A source that can resolve one symbol to values from a financial filing."""
+
+    def source_ref(self, symbol: str) -> SourceRef:
+        """Return provenance for the filing that answers ``symbol``."""
+        ...
+
+    async def get_filing_financials(self, symbol: str) -> FilingFinancials | None:
+        """Return filing values, or ``None`` when ``symbol`` is not indexed.
+
+        Raise :class:`QuoteSourceError` for a corrupt PDF, missing anchors, or a
+        transport failure. A registry miss is not an error.
+        """
         ...
