@@ -27,12 +27,16 @@ uv sync
 |---|---|
 | Run the stdio MCP server | `uv run psx-mcp` |
 | Run the offline test suite | `uv run pytest` |
+| Run the fixture reliability suite | `uv run pytest -m reliability` |
+| Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |
 | Type-check | `uv run mypy src` |
 
-Tests are fixture-backed and make no network requests.
+Tests are fixture-backed and make no network requests. An autouse test fixture
+blocks real socket connections for every test not marked `live`, so an
+accidental live call fails instead of reaching PSX.
 
 ## Connect an MCP client
 
@@ -509,3 +513,43 @@ field that is missing stays `null` with a reason; registry misses return
 remove filled `missing_fields`; a bad filing falls back gracefully; filing
 parsing is cached for 24 h; and the HTTP path is replayed with `respx`. See
 `fixtures/README.md` for URLs, capture dates, and selector maps.
+
+### Reliability harness
+
+`tests/test_reliability.py` is the fixture-backed reliability suite. It drives
+every implemented tool — `get_quote`, `search_symbol`, `list_sectors`,
+`get_sector_performance`, and `get_company_financials` — through the real
+FastMCP client and the real source parsers over the committed OGDC page and
+KSE-100 table. The filing parser has its own offline suite in
+`tests/test_pdf_filing.py`. Each reliability case is marked with a stable id,
+its tool, and a description, and is validated by the shared payload validators
+in `src/psx_mcp/harness/validators/`:
+
+- **Schema** — required keys and types in the serialized `structured_content`,
+  plus the success/error envelope, source metadata, timestamp, and disclaimer.
+- **Sanity** — price and OHLC bounds, volume, P/E plausibility (0–500), market
+  cap and share counts, sector aggregate bounds, and search result limits.
+- **Consistency** — change and percent-change arithmetic, exact-ticker ranking,
+  canonical sector names, sector count sums and mover ordering, null index
+  levels with a note, and a reason for every null financial field.
+- **Coverage** — `assert_coverage(passed, total, minimum)` returns the rate and
+  fails below the threshold; all 100 KSE-100 tickers must resolve to themselves.
+
+The same validators are reused by the future live suite. Run the fixture suite
+with:
+
+```bash
+uv run pytest -m reliability
+```
+
+Record a run to the committed history with:
+
+```bash
+uv run pytest -m reliability --reliability-results results/reliability/history.json
+```
+
+Results are appended to `results/reliability/history.json` (newest last,
+capped at 50 runs) with mode, environment, per-case detail, and pass rate. The
+dashboard consumes only that file; see `results/README.md` for the schema and
+CI behavior. The default suite excludes `live`-marked tests and blocks real
+sockets for everything it runs, so the fixture suite is provably offline.

@@ -13,6 +13,7 @@ Mode: normal
 | Purpose | Command |
 |---|---|
 | Unit/integration tests | `uv run pytest` (fixture-backed, no network) |
+| Reliability harness | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
 | Lint/format | `uv run ruff check .` and `uv run ruff format --check .` |
 | Typecheck/build | `uv run mypy src` |
 | E2E | not applicable until issue 016 (Playwright, dashboard) |
@@ -30,14 +31,14 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | done | `uv run pytest` — 84 passed | `3b75ab1` | 36-name fixture, offline `list_sectors`, shared normalizer |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | done | `uv run pytest` — 99 passed | `33558b4` | KSE-100-derived aggregates; no official sector index level |
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | `1927542` | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
-| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | pending | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
-| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | todo | | | Unblocked by 005 |
-| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 003 |
+| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | `684bce1` | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
+| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 216 passed; `-m reliability` — 17 passed | pending | Shared validators, results history, network guard, unit CI |
+| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | blocked | | | Blocked by 010 (HITL gate); 003 and 008 now done |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
 | 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked by 002 |
 | 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | todo | | | Unblocked by 001 |
 | 013 | `issues/013-docker-streamable-http-deploy.md` | Docker and Streamable HTTP deploy | todo | | | Unblocked by 001 |
-| 014 | `issues/014-nextjs-status-dashboard.md` | Next.js status dashboard | blocked | | | Blocked by 008 |
+| 014 | `issues/014-nextjs-status-dashboard.md` | Next.js status dashboard | todo | | | Unblocked by 008 |
 | 015 | `issues/015-psx-agent-chat-proxy.md` | PSX Agent chat and server proxy | blocked | | | Blocked by 013 |
 | 016 | `issues/016-playwright-e2e-ci.md` | Playwright E2E and CI | blocked | | | Blocked by 014 |
 | 017 | `issues/017-v1-hardening-release.md` | v1.0 hardening and release | blocked | | | Blocked by 009 |
@@ -47,7 +48,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 008
+- Next issue: 010 (HITL) — 009 stays blocked until the ToS/quota gate is decided
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -65,6 +66,9 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-11-29 — Issue 005 decision (user-approved): compute sector performance from the real KSE-100 constituent table (SYMBOL, NAME, LDCP, CURRENT, CHANGE, CHANGE (%), IDX WTG (%), IDX POINT, VOLUME) plus the committed sector map. No official per-sector index level is served, so `index_value` is null with a note; sector contribution comes from summed `IDX POINT` and index-weight-weighted change.
 - 2026-11-30 — Issue 007 source decision: the structured company page stays the primary financials source; a PDF filing is a supplementary source merged only where it adds a value (dividend, book value, missing quarter/market-cap fields), and the page value wins on conflict. PDFs are indexed by a small committed symbol→filing registry, not guessed per symbol. An unparseable/unavailable filing degrades to the structured result and surfaces a typed `parse_failure`/`source_unavailable` in the response's filing block; it does not fail the whole tool. The parser itself raises the typed error.
 - 2026-11-30 — Issue 007 fixture: real PSX filing document 288050, OGDC "Transmission of Quarterly Report for the Period Ended September 30, 2026" (announced 2026-10-30), 64 pages. It publishes Q1-2027 EPS 13.60, Q1-2026 EPS 8.91, dividend Rs 5.00/share, market cap Rs 1,362 billion as of 2026-09-30, equity components summing to Rs 1,577,617,473 thousand, and 4,300,928 thousand average shares. Measured live PDF throughput 11,389 B/s (165s for 1.8 MB); a full live enriched call parsed in 213.61s, which is why enrichment stays opt-in.
+- 2026-12-01 — Issue 008 results contract: `results/reliability/history.json`, schema version 1, newest run last, capped at 50, pass rate = passed / (passed + failed) with skipped excluded, atomic writes, malformed history fails loudly. The dashboard reads only this file; latest run is `runs[-1]`. CI appends and commits it on `main` with `[skip ci]`; PRs never commit results.
+- 2026-12-01 — Issue 008 offline guarantee: the default pytest suite runs with `-m "not live"` and an autouse fixture blocks `socket.connect`/`connect_ex`/`create_connection` for every non-live test. respx still intercepts at the httpx transport layer. Any new test that needs a real socket must be marked `live`.
+- 2026-12-01 — Issue 008 CI: `.github/workflows/unit.yml` runs ruff, format, mypy, the full offline suite, then the reliability suite with results output; results are committed back on pushes to `main` with a bounded pull-rebase-push retry. The job still fails when either pytest run fails.
 
 ## Session log
 
@@ -77,4 +81,5 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | 004 | done | `3b75ab1` | 36-sector taxonomy fixture, offline `list_sectors`, 84 tests |
 | 2026-11-29 | 005 | done | `33558b4` | KSE-100-derived sector aggregates, 15 new offline tests, 99 total |
 | 2026-11-30 | 006 | done | `1927542` | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
-| 2026-11-30 | 007 | done | pending | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |
+| 2026-11-30 | 007 | done | `684bce1` | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |
+| 2026-12-01 | 008 | done | pending | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI, 216 tests |

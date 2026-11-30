@@ -23,10 +23,14 @@ requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.pytest.ini_options]
-addopts = "-q"
+addopts = '-q -m "not live"'
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+markers = [
+    "reliability(tool: str, case: str, description: str): fixture-backed reliability harness case",
+    "live: calls live PSX sources; excluded from the default offline suite",
+]
 
 [tool.ruff]
 line-length = 100
