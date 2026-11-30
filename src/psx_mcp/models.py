@@ -272,3 +272,49 @@ class SectorPerformanceResponse(BaseModel):
     performance: SectorPerformance | None = None
     error: ToolError | None = None
     meta: ResponseMeta
+
+
+class MissingField(BaseModel):
+    """Why one financial figure is ``null`` rather than a guessed value."""
+
+    field: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class CompanyFinancials(BaseModel):
+    """Published and explicitly derived fundamentals for one PSX company.
+
+    ``eps_ttm`` is the only derived figure: it is rolled forward from the
+    latest annual EPS using the published quarterly EPS rows and is never
+    replaced by the annual figure. Every other nullable field is ``None``
+    with a matching entry in ``missing_fields`` rather than a guess.
+    """
+
+    symbol: str
+    name: str
+    sector: str
+    eps_ttm: float | None = None
+    eps_ttm_basis: str
+    eps_latest_quarter: float | None = None
+    eps_latest_quarter_label: str | None = None
+    eps_latest_annual: float | None = None
+    eps_latest_annual_fiscal_year: int | None = None
+    pe_ratio_ttm: float | None = None
+    dividend_yield: float | None = None
+    last_dividend: float | None = None
+    market_cap: float | None = None
+    market_cap_unit: str = "PKR"
+    market_cap_note: str | None = None
+    shares_outstanding: int | None = None
+    book_value_per_share: float | None = None
+    data_timestamp: datetime | None = None
+    missing_fields: list[MissingField] = Field(default_factory=list)
+
+
+class CompanyFinancialsResponse(BaseModel):
+    """Envelope returned by ``get_company_financials``."""
+
+    ok: bool
+    financials: CompanyFinancials | None = None
+    error: ToolError | None = None
+    meta: ResponseMeta

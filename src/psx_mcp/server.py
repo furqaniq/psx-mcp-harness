@@ -10,15 +10,17 @@ from pydantic import Field
 
 from psx_mcp.cache import AsyncTTLCache
 from psx_mcp.models import (
+    CompanyFinancialsResponse,
     QuoteResponse,
     SectorListResponse,
     SectorPerformanceResponse,
     SymbolSearchResponse,
 )
-from psx_mcp.sources.base import QuoteSource, SectorSource
+from psx_mcp.sources.base import FinancialsSource, QuoteSource, SectorSource
+from psx_mcp.sources.company_financials import PSXFinancialsSource
 from psx_mcp.sources.kse100 import KSE100Source
 from psx_mcp.sources.psx_portal import PSXPortalSource
-from psx_mcp.tools import quotes, search, sectors
+from psx_mcp.tools import financials, quotes, search, sectors
 
 
 def create_server(
@@ -26,11 +28,13 @@ def create_server(
     clock: Callable[[], datetime] | None = None,
     cache: AsyncTTLCache | None = None,
     sector_source: SectorSource | None = None,
+    financials_source: FinancialsSource | None = None,
 ) -> FastMCP:
     """Build the MCP server, optionally with injected sources, clock, and cache."""
     now = clock or (lambda: datetime.now(UTC))
     source = quote_source or PSXPortalSource()
     sector_client = sector_source or KSE100Source()
+    financials_client = financials_source or PSXFinancialsSource()
     quote_cache = cache if cache is not None else AsyncTTLCache(clock=now)
 
     @asynccontextmanager
@@ -39,7 +43,7 @@ def create_server(
             yield {}
         finally:
             closed: set[int] = set()
-            for target in (source, sector_client):
+            for target in (source, sector_client, financials_client):
                 if id(target) in closed:
                     continue
                 closed.add(id(target))
@@ -66,6 +70,31 @@ def create_server(
         instead of a fabricated quote.
         """
         return await quotes.get_quote(source, symbol, requested_at=now(), cache=quote_cache)
+
+    @mcp.tool
+    async def get_company_financials(
+        symbol: Annotated[
+            str,
+            Field(description="PSX ticker symbol, e.g. OGDC or HBL (case-insensitive)."),
+        ],
+    ) -> CompanyFinancialsResponse:
+        """Return published and explicitly derived company financials.
+
+        The response reports EPS TTM (derived only when the latest annual and
+        quarterly EPS rows allow it, with its calculation in eps_ttm_basis),
+        the latest quarter and annual EPS with period labels, the published P/E
+        (TTM), market cap in PKR, shares outstanding, sector, source, data
+        timestamp, cache status, and the not-investment-advice disclaimer.
+
+        Dividend yield, last dividend, and book value per share are null with a
+        reason in ``missing_fields`` because the PSX company page does not
+        publish structured values for them; they are never guessed. Unknown
+        symbols return a typed unknown_symbol error, page drift a parse_failure,
+        and source outages a source_unavailable error.
+        """
+        return await financials.get_company_financials(
+            financials_client, symbol, requested_at=now(), cache=quote_cache
+        )
 
     @mcp.tool
     async def search_symbol(

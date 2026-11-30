@@ -68,6 +68,39 @@ async def test_server_exposes_list_sectors_tool() -> None:
     assert {"ok", "sectors", "count", "error", "meta"} <= set(output_schema["properties"])
 
 
+async def test_server_exposes_documented_get_company_financials_tool() -> None:
+    async with Client(create_server()) as client:
+        tools = await client.list_tools()
+
+    assert {"get_quote", "get_company_financials"} <= {tool.name for tool in tools}
+
+    tool = next(candidate for candidate in tools if candidate.name == "get_company_financials")
+    assert tool.description is not None
+    assert "financial" in tool.description.lower()
+    assert tool.input_schema["properties"]["symbol"]["type"] == "string"
+    assert tool.input_schema["required"] == ["symbol"]
+
+    output_schema = tool.output_schema
+    assert output_schema is not None
+    assert {"ok", "financials", "error", "meta"} <= set(output_schema["properties"])
+
+    documented = json.dumps(output_schema)
+    for field in (
+        "eps_ttm",
+        "eps_latest_quarter",
+        "eps_latest_annual",
+        "pe_ratio_ttm",
+        "dividend_yield",
+        "last_dividend",
+        "market_cap",
+        "book_value_per_share",
+        "missing_fields",
+    ):
+        assert field in documented
+    for kind in ("unknown_symbol", "source_unavailable", "parse_failure"):
+        assert kind in documented
+
+
 async def test_server_exposes_documented_get_sector_performance_tool() -> None:
     async with Client(create_server()) as client:
         tools = await client.list_tools()

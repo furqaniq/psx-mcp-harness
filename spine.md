@@ -5,7 +5,7 @@ Repo: https://github.com/furqaniq/psx-mcp-harness
 Owner: furqaniq
 Visibility: public
 Default branch: main
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 Mode: normal
 
 ## Commands
@@ -29,8 +29,8 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 003 | `issues/003-polite-data-access-cache.md` | TTL cache and polite HTTP | done | `uv run pytest` — 72 passed | `aaada6f` | 2 min quote TTL, stale-serve, coalescing, robots + backoff; live 5/5 cold calls |
 | 004 | `issues/004-sector-taxonomy-list-sectors.md` | Sector taxonomy and `list_sectors` | done | `uv run pytest` — 84 passed | `3b75ab1` | 36-name fixture, offline `list_sectors`, shared normalizer |
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | done | `uv run pytest` — 99 passed | `33558b4` | KSE-100-derived aggregates; no official sector index level |
-| 006 | `issues/006-company-financials.md` | `get_company_financials` | todo | | | Unblocked by 001 |
-| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | blocked | | | Blocked by 006 |
+| 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | pending | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
+| 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | todo | | | Unblocked by 006 |
 | 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | todo | | | Unblocked by 005 |
 | 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 003 |
 | 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
@@ -47,7 +47,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 006
+- Next issue: 007
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -74,3 +74,4 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | 003 | done | `aaada6f` | TTL cache, stale-serve, coalescing, polite HTTP with robots + backoff, 72 tests |
 | 2026-11-29 | 004 | done | `3b75ab1` | 36-sector taxonomy fixture, offline `list_sectors`, 84 tests |
 | 2026-11-29 | 005 | done | `33558b4` | KSE-100-derived sector aggregates, 15 new offline tests, 99 total |
+| 2026-11-30 | 006 | done | pending | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
