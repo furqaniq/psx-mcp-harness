@@ -5,7 +5,7 @@ Repo: https://github.com/furqaniq/psx-mcp-harness
 Owner: furqaniq
 Visibility: public
 Default branch: main
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Mode: normal
 
 ## Commands
@@ -32,10 +32,10 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 005 | `issues/005-sector-performance.md` | `get_sector_performance` | done | `uv run pytest` — 99 passed | `33558b4` | KSE-100-derived aggregates; no official sector index level |
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | `1927542` | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
 | 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | `684bce1` | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
-| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 216 passed; `-m reliability` — 17 passed | `e618348` | Shared validators, results history, network guard, unit CI |
-| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | blocked | | | Blocked by 010 (HITL gate); 003 and 008 now done |
-| 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | todo | | | Can start immediately; requires human decisions |
-| 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked by 002 |
+| 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 221 passed; `-m reliability` — 17 passed | `1531d0c` | Shared validators, results history, network guard, unit CI green; feature commit `e618348` |
+| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 010 (done); daily low-volume CI per source policy |
+| 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | done | docs review; `uv run pytest` — 221 passed | pending | `docs/source-policy.md`; public live PSX demo risk accepted; Gemini limits recorded |
+| 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked; fixture-backed eval, ≤10 requests/run per source policy |
 | 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | todo | | | Unblocked by 001 |
 | 013 | `issues/013-docker-streamable-http-deploy.md` | Docker and Streamable HTTP deploy | todo | | | Unblocked by 001 |
 | 014 | `issues/014-nextjs-status-dashboard.md` | Next.js status dashboard | todo | | | Unblocked by 008 |
@@ -48,7 +48,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 010 (HITL) — 009 stays blocked until the ToS/quota gate is decided
+- Next issue: 009 (live suite), then 011/012/013/014
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -69,6 +69,11 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-12-01 — Issue 008 results contract: `results/reliability/history.json`, schema version 1, newest run last, capped at 50, pass rate = passed / (passed + failed) with skipped excluded, atomic writes, malformed history fails loudly. The dashboard reads only this file; latest run is `runs[-1]`. CI appends and commits it on `main` with `[skip ci]`; PRs never commit results.
 - 2026-12-01 — Issue 008 offline guarantee: the default pytest suite runs with `-m "not live"` and an autouse fixture blocks `socket.connect`/`connect_ex`/`create_connection` for every non-live test. respx still intercepts at the httpx transport layer. Any new test that needs a real socket must be marked `live`.
 - 2026-12-01 — Issue 008 CI: `.github/workflows/unit.yml` runs ruff, format, mypy, the full offline suite, then the reliability suite with results output; results are committed back on pushes to `main` with a bounded pull-rebase-push retry. The job still fails when either pytest run fails.
+- 2026-12-01 — Issue 008 CI follow-up: the first run rejected `--reliability-results` because the option was declared in `tests/conftest.py`, which loaded for collection but not for argument parsing on the runner. Pytest hooks now live in a root `conftest.py`, and `PSX_RELIABILITY_RESULTS` is an equivalent output path (CI uses it; the CLI option wins when both are set). CI run `46495886375` is green and recorded a clean `ci: true` run at `cf48bcb`.
+- 2026-12-01 — Issue 010 started: the ToS/quota gate is HITL. Evidence (source terms, `robots.txt`, third-party options, Gemini free-tier limits) is being gathered first; no code changes and no source removal happen until the maintainer signs off on the recorded decisions.
+- 2026-12-01 — Issue 010 source decision (maintainer sign-off): `dps.psx.com.pk/robots.txt` is 404 (allow-all under RFC 9309); `www.psx.com.pk/robots.txt` allows all except `/cgi-bin/`. PSX's Terms of Use permit only a personal, non-commercial copy and prohibit robots/caching/redistribution; the PSX Market Data Legal Notice prohibits unlicensed dissemination, transmission, sale, and commercial use of prices, volumes, index levels, and PUCARS. The maintainer chose a public portfolio deployment with live PSX data and accepted the risk; mitigations are attribution, the not-affiliated/delayed/not-advice disclaimer, no resale or bulk export, rate limits, and takedown readiness. Full record: `docs/source-policy.md`.
+- 2026-12-01 — Issue 010 suite decisions (maintainer sign-off): the live suite runs once per day at low volume (manual dispatch allowed, never on PRs) and commits only pass/fail, timings, and derived drift, never raw payloads. Cross-checking uses a second PSX surface (main-site market summary vs the Data Portal company page), not a third party. No aggregator is admitted: Capital Stake is a commercial/PSX-authorised redistributor, Sarmaaya bans bots and redistribution, and Mettis is subscription-based. The real fixtures stay with provenance and takedown notes.
+- 2026-12-01 — Issue 010 Gemini decision (maintainer sign-off): `gemini-3.1-flash-lite` is on the free tier and supports function calling. The docs no longer publish static per-model RPM/RPD; limits are per project and visible only in AI Studio (sign-in required), and RPD resets at midnight Pacific. The eval is therefore fixture-backed (no live PSX data to Google), capped at 10 requests per run and one run per day, with a `PSX_GEMINI_MAX_REQUESTS_PER_RUN` guard added in issue 011.
 
 ## Session log
 
@@ -82,4 +87,5 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-29 | 005 | done | `33558b4` | KSE-100-derived sector aggregates, 15 new offline tests, 99 total |
 | 2026-11-30 | 006 | done | `1927542` | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
 | 2026-11-30 | 007 | done | `684bce1` | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |
-| 2026-12-01 | 008 | done | `e618348` | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI, 216 tests |
+| 2026-12-01 | 008 | done | `1531d0c` | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI; feature `e618348`, CI green `cf48bcb` |
+| 2026-12-01 | 010 | done | pending | source policy + sign-off: accepted-risk public live PSX demo, daily low-volume live CI, second PSX surface cross-check, fixtures retained, fixture-backed Gemini eval |

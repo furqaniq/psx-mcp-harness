@@ -10,6 +10,10 @@ machine-readable errors, a short-TTL cache, and polite HTTP access that honors
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
 
+> Data sourced from the Pakistan Stock Exchange (PSX) and the PSX Data Portal.
+> Delayed approximately 5 minutes. Not affiliated with, endorsed by, or licensed
+> by PSX. See the [source, attribution, and quota policy](docs/source-policy.md).
+
 ## Requirements
 
 - Python 3.12+
@@ -477,8 +481,10 @@ quote block instead. All selectors and raw markup are confined to
 `src/psx_mcp/sources/psx_portal.py`; politeness (robots, retries, user agent)
 lives in `src/psx_mcp/sources/http.py`; the tool layer only sees validated
 domain models. PSX publishes a legal notice restricting unauthorised
-redistribution of market data — production reliance is gated on the ToS review
-tracked in `issues/010-source-tos-quota-gate.md`.
+dissemination and commercial use of market data. The maintainer has accepted the
+risk for a public portfolio deployment with live data; the decision, attribution
+requirements, rate limits, and open-source-list rules are recorded in
+[`docs/source-policy.md`](docs/source-policy.md).
 
 Symbol search reads `src/psx_mcp/data/kse100.json`, a committed KSE-100
 snapshot (100 constituents, version 2026-11-29) loaded through

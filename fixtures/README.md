@@ -33,8 +33,9 @@ The PSX Data Portal's historical JSON endpoints (`/market-watch`, `/symbols`,
 capture date, which is why the client parses HTML instead.
 
 Note: PSX's site displays a legal notice restricting unauthorised
-redistribution/commercial use of its market data. Treat this fixture and the
-client as development artifacts pending the ToS review tracked in issue 010.
+redistribution/commercial use of its market data. The maintainer has accepted
+the risk of keeping real fixtures for test fidelity; the decision and takedown
+rules are recorded in [`docs/source-policy.md`](../docs/source-policy.md).
 
 ## `psx_portal/kse100.html` → `src/psx_mcp/data/kse100.json`
 
@@ -74,8 +75,8 @@ uv run python scripts/capture_kse100.py --no-sectors  # list only, keep sectors
 
 The script refuses to write a dataset unless it parses exactly 100 rows.
 
-The same legal-notice caveat applies: this is a development artifact pending
-the ToS review in issue 010.
+The same legal-notice caveat applies: this is a development artifact kept under
+the accepted-risk decision in [`docs/source-policy.md`](../docs/source-policy.md).
 
 ## `psx_filings/OGDC-2026Q1-quarterly-report.pdf`
 
@@ -97,4 +98,16 @@ statements contain merged cells that make table extraction unreliable. It reads
 only the first (unconsolidated) occurrence of each anchor, so the consolidated
 section later in the report is ignored. The `.pdf` file is committed unchanged;
 tests verify the anchors offline and never download it.
+
+## Takedown and attribution
+
+These fixtures are real PSX content, kept for offline test fidelity under the
+maintainer's accepted-risk decision. Source: Pakistan Stock Exchange (PSX) and
+the PSX Data Portal, delayed approximately 5 minutes; this project is not
+affiliated with, endorsed by, or licensed by PSX.
+
+If PSX asks for removal, delete the affected fixture and replace the test with a
+minimized or synthetic sample. The offline suite must keep passing; it must not
+start calling the network. See
+[`docs/source-policy.md`](../docs/source-policy.md).
 
