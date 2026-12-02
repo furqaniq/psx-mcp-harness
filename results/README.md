@@ -1,15 +1,21 @@
 # Results histories
 
-There are two committed histories, both using the same versioned schema:
+There are three history paths using the same versioned envelope. The two pytest
+histories are committed; the eval history is written on its first real run. The
+two pytest histories share one case schema; the eval history adds model-specific
+per-prompt detail:
 
 | File | Harness | Produced by |
 |---|---|---|
 | `results/reliability/history.json` | `reliability` | Fixture-backed reliability suite (`pytest -m reliability`) |
 | `results/live/history.json` | `live` | Live scheduled suite (`pytest -m live`) |
+| `results/eval/history.json` | `eval` | Gemini tool-use eval (`uv run psx-eval`) |
 
 The dashboard reads these files; there is no database. Playwright assertions use
 the same shape, so it is a contract. Keeping live and fixture results in
-separate files means a scraper outage cannot lower the fixture pass rate.
+separate files means a scraper outage cannot lower the fixture pass rate, and a
+model-selection regression cannot hide inside the scraper numbers. The eval file
+is written on the first real run; a missing file is a supported empty state.
 
 ## Shape
 
@@ -121,6 +127,35 @@ Live cases are named by tool, case id, and description, and failures include
 the symbol or sector plus a short error. The history never contains raw pages or
 filings: only pass/fail, timings, and derived values such as price differences.
 
+## Eval history
+
+The Gemini tool-use eval writes `"harness": "eval"` and a model-specific
+per-prompt shape:
+
+```bash
+export GEMINI_API_KEY="..."   # never commit this
+uv run psx-eval --results results/eval/history.json
+```
+
+`PSX_EVAL_RESULTS` is the environment fallback:
+
+```bash
+PSX_EVAL_RESULTS=results/eval/history.json uv run psx-eval
+```
+
+Each run records `model`, the configured `request_budget`, the captured
+environment, and a `summary` with `total`, `passed`, `failed`, `pass_rate`, and
+`failure_kinds`. The `failure_kinds` map always contains all five keys
+(`wrong_tool`, `missing_arg`, `mismatched_value`, `unexpected_arg`,
+`model_error`), including zero counts. Each `prompts[]` entry records the
+expected and actual tool and arguments, status, failure kinds, messages, and
+duration. The history keeps at most 50 runs, newest last, and writes atomically.
+See [`docs/eval.md`](../docs/eval.md) for scoring and normalization rules.
+
+The eval never calls a data tool: it sends the prompt text and the server's
+tool schemas to Gemini, so no PSX market data is written to this history or sent
+to the model provider.
+
 ## CI behavior
 
 `.github/workflows/unit.yml` runs the full offline suite on every push and pull
@@ -134,6 +169,13 @@ session and on manual dispatch. It never runs on pull requests, has a 45-minute
 timeout, and commits `results/live/history.json` on `main` with `[skip ci]`. A
 live failure fails only that workflow, so scraper breakage is visible without
 blocking unit CI.
+
+`.github/workflows/eval.yml` runs the tool-use eval once per day (11:00 UTC) and
+on manual dispatch, never on pull requests. It runs with
+`PSX_GEMINI_MAX_REQUESTS_PER_RUN=10` and commits `results/eval/history.json` on
+`main` with `[skip ci]`. If the `GEMINI_API_KEY` secret is absent, the step logs
+a notice and skips instead of faking a pass; enabling real-model verification is
+a maintainer action documented in [`docs/eval.md`](../docs/eval.md).
 
 The reliability suite is fixture-backed: `tests/conftest.py` blocks real socket
 connections for every test not marked `live`, so a regression that adds an

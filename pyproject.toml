@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 psx-mcp = "psx_mcp.server:main"
+psx-eval = "psx_mcp.evals.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
@@ -46,10 +47,13 @@ files = ["src"]
 
 [dependency-groups]
 dev = [
+    "google-genai>=3.6.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pyyaml>=6.0.4",
     "respx>=0.23.1",
     "ruff>=0.17.6",
     "types-beautifulsoup4>=4.12.0.20250516",
+    "types-pyyaml>=6.0.12.20261122",
 ]

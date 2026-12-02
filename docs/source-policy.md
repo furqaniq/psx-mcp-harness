@@ -138,12 +138,24 @@ What is verified:
 - Free-tier content is used by Google to improve its products. Paid-tier
   content is not.
 
+Update on **2026-12-02**: during issue 011 verification,
+`gemini-3.1-flash-lite` returned intermittent `503 UNAVAILABLE` (high demand)
+while `gemini-3.5-flash-lite` accepted the same forced tool calls in about one
+second. The eval default therefore moved to `gemini-3.5-flash-lite`;
+`PSX_GEMINI_MODEL` can still pin 3.1. The request cap, one-run-per-day rule, and
+fixture-backed data rule are unchanged. The maintainer must confirm 3.5's
+free-tier status and the project's RPM/RPD in AI Studio before enabling the
+scheduled workflow.
+
 Operating rule for issue 011:
 
 - The eval runs against **fixture-backed tool responses**, never live PSX data,
   so no market data is sent to Google's free tier.
 - Hard cap: **at most 10 requests per run, one run per day, sequential calls,
-  no more than two retries**. A run guard reads
+  no more than two retries**. Calls are spaced by
+  `PSX_GEMINI_MIN_INTERVAL_SECONDS` (default 12) to stay under the free-tier
+  requests-per-minute cap. CI uses a **0.9 minimum pass rate** as a regression
+  gate; every per-prompt failure is still recorded. A run guard reads
   `PSX_GEMINI_MAX_REQUESTS_PER_RUN` and refuses to exceed it.
 - Before enabling the scheduled eval, read the project's RPM/RPD in AI Studio
   and set the cap to the lower of 10 requests or 10% of the daily limit. Record
@@ -231,3 +243,4 @@ Signed off by: **furqaniq (maintainer)**, 2026-12-01.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-01 | Initial decision record: PSX accepted risk, daily live CI, second PSX surface, fixtures retained, fixture-backed Gemini eval | furqaniq |
+| 2026-12-02 | Eval default moved from `gemini-3.1-flash-lite` to `gemini-3.5-flash-lite` after 3.1 returned intermittent 503 high-demand; cap and fixture-backed rules unchanged | furqaniq |

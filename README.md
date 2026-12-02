@@ -35,6 +35,7 @@ uv sync
 | Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
 | Run the live suite | `uv run pytest -m live` |
 | Record live results | `uv run pytest -m live --live-results results/live/history.json` |
+| Run the tool-use eval | `uv run psx-eval --results results/eval/history.json` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |
@@ -571,6 +572,28 @@ capped at 50 runs) with mode, environment, per-case detail, and pass rate. The
 dashboard consumes only that file; see `results/README.md` for the schema and
 CI behavior. The default suite excludes `live`-marked tests and blocks real
 sockets for everything it runs, so the fixture suite is provably offline.
+
+### Tool-use eval
+
+`evals/prompts.yaml` holds ten natural-language prompts with the tool and
+arguments each should produce. `uv run psx-eval` loads them, reads the server's
+real tool schemas through an in-memory FastMCP client, forces a Gemini tool call
+(`gemini-3.5-flash-lite` by default; `gemini-3.1-flash-lite` remains
+selectable), scores wrong-tool, missing-arg, and
+mismatched-value failures separately, and appends a run to
+`results/eval/history.json` (schema v1, harness `eval`, 50-run cap). The eval
+never calls a data tool, so it does not touch PSX.
+
+```bash
+export GEMINI_API_KEY="..."   # never commit this
+uv run psx-eval --results results/eval/history.json
+```
+
+The request budget defaults to 10 (`PSX_GEMINI_MAX_REQUESTS_PER_RUN`) and the
+runner refuses to start above it. `.github/workflows/eval.yml` runs once per day
+and skips cleanly when the `GEMINI_API_KEY` secret is absent. See
+[`docs/eval.md`](docs/eval.md) for the prompt set, scoring rules, results schema,
+and the AI Studio quota caveat.
 
 ### Live suite
 

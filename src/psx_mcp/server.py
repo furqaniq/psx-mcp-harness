@@ -81,6 +81,8 @@ def create_server(
     ) -> QuoteResponse:
         """Return the last-session quote for one PSX symbol.
 
+        Use this for any question about a stock's current or last price, quote,
+        or trading level; do not substitute ``search_symbol`` for a price.
         Successful responses include price, change, percent change, OHLC,
         volume, the source's data timestamp, a freshness note, cache status,
         and the not-investment-advice disclaimer. Failures return ``ok=false``
@@ -139,6 +141,8 @@ def create_server(
     ) -> SymbolSearchResponse:
         """Resolve a ticker or company name to KSE-100 symbols.
 
+        Use this only to resolve a company name or partial ticker to a ticker;
+        for a price or quote, call ``get_quote`` with the resolved symbol.
         Matching is offline against a committed KSE-100 snapshot. Exact ticker
         matches rank above ticker prefixes, then company-name prefixes, then
         fuzzy/typo matches; ties break by ticker. At most 10 results are
@@ -152,11 +156,12 @@ def create_server(
     async def list_sectors() -> SectorListResponse:
         """List the canonical PSX sector names.
 
-        Returns every sector name accepted by ``get_sector_performance``,
-        deterministically sorted. The taxonomy is a committed, versioned
-        offline fixture, so this tool makes no network requests. The response
-        carries a count, the taxonomy source and capture timestamp, a freshness
-        note, and the not-investment-advice disclaimer.
+        Use this when the user asks what sectors exist or wants the list, not to
+        answer a sector-performance question. Returns every sector name accepted
+        by ``get_sector_performance``, deterministically sorted. The taxonomy is
+        a committed, versioned offline fixture, so this tool makes no network
+        requests. The response carries a count, the taxonomy source and capture
+        timestamp, a freshness note, and the not-investment-advice disclaimer.
         """
         return sectors.list_sectors(requested_at=now())
 
@@ -174,6 +179,10 @@ def create_server(
     ) -> SectorPerformanceResponse:
         """Return a PSX sector's day performance from KSE-100 constituents.
 
+        Use this for any question about how a named sector performed. Pass the
+        user's sector phrase directly: the tool folds case, whitespace, and
+        ``&``/``AND`` and returns a typed ``unknown_sector`` error if the name is
+        invalid, so there is no need to call ``list_sectors`` first.
         The response reports constituent count, advancers/decliners/unchanged,
         the index-weight-weighted average CHANGE (%), summed IDX POINT
         contribution, total volume, and the top three gainers and losers. PSX

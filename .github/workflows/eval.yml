@@ -1,0 +1,81 @@
+name: eval
+
+# Real-model verification requires the maintainer to add the GEMINI_API_KEY
+# repository secret and to check the project's AI Studio RPM/RPD limits before
+# enabling scheduled runs. See docs/eval.md and docs/source-policy.md.
+
+on:
+  schedule:
+    # Once a day at 11:00 UTC, after the weekday live suite.
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tool-use-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run tool-use eval
+        id: eval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PSX_GEMINI_MAX_REQUESTS_PER_RUN: "10"
+          PSX_GEMINI_TIMEOUT_MS: "45000"
+          PSX_GEMINI_MIN_INTERVAL_SECONDS: "12"
+        run: |
+          set -uo pipefail
+          # Secrets cannot be used directly in an `if:` expression, so gate in
+          # the shell. A missing secret skips the eval with a notice; it must
+          # not fabricate a pass or fail the workflow.
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::notice::GEMINI_API_KEY is not configured; skipping the tool-use eval."
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+          uv run psx-eval --results results/eval/history.json --min-pass-rate 0.9
+
+      - name: Commit eval history
+        if: always() && steps.eval.outputs.ran == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          if [ ! -f results/eval/history.json ]; then
+            echo "No eval history was written."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/eval/history.json
+          if git diff --cached --quiet; then
+            echo "No eval history change to commit."
+            exit 0
+          fi
+          git commit -m "chore(results): record tool-use eval [skip ci]"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          exit 1
