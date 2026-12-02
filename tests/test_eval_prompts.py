@@ -1,13 +1,16 @@
 """Validate the committed eval prompt catalogue against the real server schemas."""
 
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
 
+import psx_mcp.evals.prompts as prompts_module
 from psx_mcp.evals.bridge import list_tool_schemas
 from psx_mcp.evals.prompts import (
     EXPECTED_TOOLS,
     EvalPromptsError,
+    default_prompts_path,
     load_prompts,
 )
 
@@ -62,6 +65,28 @@ def test_catalogue_includes_canonical_and_variant_sectors() -> None:
 def _write_catalogue(path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def test_default_prompts_path_honours_the_environment_override(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    override = _write_catalogue(tmp_path / "custom.yaml", "[]")
+    monkeypatch.setenv(prompts_module.PROMPTS_ENV, str(override))
+
+    assert default_prompts_path() == override
+
+
+def test_default_prompts_path_falls_back_to_the_packaged_copy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv(prompts_module.PROMPTS_ENV, raising=False)
+    monkeypatch.setattr(prompts_module, "DEFAULT_PROMPTS_PATH", tmp_path / "missing.yaml")
+
+    path = default_prompts_path()
+
+    packaged = files("psx_mcp").joinpath("data", "prompts.yaml")
+    assert path.is_file()
+    assert path.read_bytes() == packaged.read_bytes()
 
 
 def test_loader_rejects_duplicate_ids(tmp_path: Path) -> None:

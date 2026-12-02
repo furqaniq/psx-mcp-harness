@@ -6,6 +6,7 @@ fails the eval instead of silently changing the measurement.
 """
 
 import os
+from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
@@ -27,6 +28,7 @@ ExpectedTool = Literal[
 EXPECTED_TOOLS: tuple[ExpectedTool, ...] = get_args(ExpectedTool)
 PROMPTS_ENV = "PSX_EVAL_PROMPTS"
 DEFAULT_PROMPTS_PATH = Path(__file__).resolve().parents[3] / "evals" / "prompts.yaml"
+PACKAGED_PROMPTS = ("data", "prompts.yaml")
 
 
 class EvalPromptsError(ValueError):
@@ -47,12 +49,20 @@ class EvalPrompt(BaseModel):
 
 
 def default_prompts_path() -> Path:
-    """Return ``PSX_EVAL_PROMPTS`` if set, else the repo's ``evals/prompts.yaml``."""
+    """Resolve the catalogue, preferring the env override, repo copy, then package.
+
+    The repo checkout keeps issue 011's ``evals/prompts.yaml`` working. An
+    installed wheel ships the same catalogue under ``psx_mcp/data/prompts.yaml``
+    so the ``psx-eval`` console script works outside a checkout.
+    """
     override = os.environ.get(PROMPTS_ENV)
     if override and override.strip():
         return Path(override.strip())
     if DEFAULT_PROMPTS_PATH.is_file():
         return DEFAULT_PROMPTS_PATH
+    packaged = files("psx_mcp").joinpath(*PACKAGED_PROMPTS)
+    if packaged.is_file():
+        return Path(str(packaged))
     return Path.cwd() / "evals" / "prompts.yaml"
 
 

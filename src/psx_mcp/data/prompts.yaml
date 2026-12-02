@@ -1,0 +1,68 @@
+- id: quote.ogdc
+  prompt: "What is the latest share price of OGDC?"
+  expected_tool: get_quote
+  expected_args:
+    symbol: OGDC
+  description: "Explicit-ticker quote for OGDC"
+
+- id: quote.hbl
+  prompt: "Give me the current quote for HBL."
+  expected_tool: get_quote
+  expected_args:
+    symbol: HBL
+  description: "Explicit-ticker quote for HBL"
+
+- id: search.company_name
+  prompt: "Which KSE-100 ticker corresponds to Meezan Bank?"
+  expected_tool: search_symbol
+  expected_args:
+    query: Meezan Bank
+  description: "Company-name search that resolves to MEBL"
+
+- id: search.partial_ticker
+  prompt: "Which KSE-100 symbols have a ticker starting with HB?"
+  expected_tool: search_symbol
+  expected_args:
+    query: HB
+  description: "Partial-ticker search"
+
+- id: sector.fertilizer_canonical
+  prompt: "How is the FERTILIZER sector performing today?"
+  expected_tool: get_sector_performance
+  expected_args:
+    sector: FERTILIZER
+  description: "Canonical sector name"
+
+- id: sector.food_alias
+  prompt: "How did the food and personal care products sector perform today?"
+  expected_tool: get_sector_performance
+  expected_args:
+    sector: FOOD & PERSONAL CARE PRODUCTS
+  description: "Alias/case variant that exercises & and AND folding"
+
+- id: sectors.list
+  prompt: "List the PSX sectors you support."
+  expected_tool: list_sectors
+  expected_args: {}
+  description: "Canonical sector taxonomy listing"
+
+- id: financials.ogdc
+  prompt: "What are OGDC's latest EPS and P/E?"
+  expected_tool: get_company_financials
+  expected_args:
+    symbol: OGDC
+  description: "Company financials for OGDC"
+
+- id: financials.luck
+  prompt: "Show me LUCK's market cap and other financial fundamentals."
+  expected_tool: get_company_financials
+  expected_args:
+    symbol: LUCK
+  description: "Company financials for LUCK"
+
+- id: quote.mcb
+  prompt: "What is MCB's current share price?"
+  expected_tool: get_quote
+  expected_args:
+    symbol: MCB
+  description: "Explicit-ticker quote for MCB"

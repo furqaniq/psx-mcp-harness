@@ -1,11 +1,11 @@
-# psx-mcp
+# psx-mcp-harness
 
 An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
-stdio. The current v0.1 slice ships four tools — `get_quote(symbol)`,
-`search_symbol(query)`, `list_sectors()`, and `get_sector_performance(sector)` —
-with typed domain contracts, source metadata, freshness disclosure,
-machine-readable errors, a short-TTL cache, and polite HTTP access that honors
-`robots.txt` and backs off on rate limits.
+stdio. The current v0.1 slice ships five tools — `get_quote(symbol)`,
+`search_symbol(query)`, `list_sectors()`, `get_sector_performance(sector)`, and
+`get_company_financials(symbol)` — with typed domain contracts, source metadata,
+freshness disclosure, machine-readable errors, a short-TTL cache, and polite
+HTTP access that honors `robots.txt` and backs off on rate limits.
 
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
@@ -13,6 +13,64 @@ machine-readable errors, a short-TTL cache, and polite HTTP access that honors
 > Data sourced from the Pakistan Stock Exchange (PSX) and the PSX Data Portal.
 > Delayed approximately 5 minutes. Not affiliated with, endorsed by, or licensed
 > by PSX. See the [source, attribution, and quota policy](docs/source-policy.md).
+
+## Install and run
+
+The distribution is `psx-mcp-harness`; the import package is `psx_mcp`; the
+console scripts are `psx-mcp` and `psx-mcp-harness`.
+
+> **Do not install `psx-mcp` from PyPI.** That name belongs to a different
+> project. Use `psx-mcp-harness`; `uvx psx-mcp-harness` launches this server via
+> its matching console script.
+
+Once the package is published:
+
+```bash
+uvx psx-mcp-harness
+uvx psx-mcp-harness==0.1.0
+```
+
+The `psx-mcp` console script is an alias for the same server:
+
+```bash
+uvx --from psx-mcp-harness psx-mcp
+```
+
+Sample MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "psx": {
+      "command": "uvx",
+      "args": ["psx-mcp-harness"]
+    }
+  }
+}
+```
+
+A locally built wheel works without PyPI:
+
+```bash
+uv build
+uvx --from ./dist/<wheel> psx-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "psx": {
+      "command": "uvx",
+      "args": ["--from", "/absolute/path/to/dist/<wheel>", "psx-mcp"]
+    }
+  }
+}
+```
+
+The `psx-eval` console script needs the eval extra:
+`uvx --from 'psx-mcp-harness[eval]' psx-eval`. See
+[docs/packaging.md](docs/packaging.md) for build checks, the stdio smoke test,
+the release process, and PyPI trusted-publisher setup.
 
 ## Requirements
 
@@ -30,6 +88,9 @@ uv sync
 | Purpose | Command |
 |---|---|
 | Run the stdio MCP server | `uv run psx-mcp` |
+| Build wheel and sdist | `uv build` |
+| Verify distribution contents | `uv run python scripts/verify_dist.py dist` |
+| Smoke-test an installed wheel over stdio | `uv run python scripts/smoke_stdio.py /path/to/venv/bin/psx-mcp` |
 | Run the offline test suite | `uv run pytest` |
 | Run the fixture reliability suite | `uv run pytest -m reliability` |
 | Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
@@ -48,7 +109,9 @@ accidental live call fails instead of reaching PSX.
 ## Connect an MCP client
 
 `uv run psx-mcp` speaks MCP over stdio. Example Claude Desktop / Claude Code
-configuration (use an absolute path to this checkout):
+configuration for this checkout (use an absolute path). For the published
+package, use the `uvx psx-mcp-harness` configuration in
+[Install and run](#install-and-run).
 
 ```json
 {

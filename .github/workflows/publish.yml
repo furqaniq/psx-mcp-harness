@@ -1,0 +1,93 @@
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the built artifacts to PyPI"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Verify the tag matches the package version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          uv run python - <<'PY'
+          import importlib.metadata as metadata
+          import os
+          import sys
+          import tomllib
+
+          with open("pyproject.toml", "rb") as handle:
+              name = tomllib.load(handle)["project"]["name"]
+          version = metadata.version(name)
+          tag = os.environ["TAG"]
+          expected = tag[1:] if tag.startswith("v") else tag
+          if expected != version:
+              print(
+                  f"Tag {tag!r} does not match {name} version {version!r}; "
+                  f"expected tag 'v{version}'.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print(f"Tag {tag} matches {name} {version}.")
+          PY
+
+      - name: Build distributions
+        run: uv build
+
+      - name: Verify distribution contents
+        run: uv run python scripts/verify_dist.py dist
+
+      - name: Check distribution metadata
+        run: uvx twine check dist/*
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

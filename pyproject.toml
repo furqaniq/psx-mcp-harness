@@ -1,5 +1,5 @@
 [project]
-name = "psx-mcp"
+name = "psx-mcp-harness"
 version = "0.1.0"
 description = "MCP server exposing Pakistan Stock Exchange quotes and symbol search with typed errors and source metadata"
 readme = "README.md"
@@ -7,6 +7,24 @@ authors = [
     { name = "Furqan Iqbal", email = "furqan93@gmail.com" }
 ]
 requires-python = ">=3.12"
+keywords = [
+    "finance",
+    "mcp",
+    "model-context-protocol",
+    "pakistan-stock-exchange",
+    "psx",
+    "stock-market",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Typing :: Typed",
+]
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "fastmcp>=4.2.6",
@@ -15,13 +33,27 @@ dependencies = [
     "pydantic>=2.14.4",
 ]
 
+[project.optional-dependencies]
+eval = [
+    "google-genai>=3.6.1",
+    "pyyaml>=6.0.4",
+]
+
+[project.urls]
+Repository = "https://github.com/furqaniq/psx-mcp-harness"
+Issues = "https://github.com/furqaniq/psx-mcp-harness/issues"
+
 [project.scripts]
 psx-mcp = "psx_mcp.server:main"
+psx-mcp-harness = "psx_mcp.server:main"
 psx-eval = "psx_mcp.evals.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "psx_mcp"
 
 [tool.pytest.ini_options]
 addopts = '-q -m "not live"'

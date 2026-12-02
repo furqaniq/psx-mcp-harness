@@ -30,6 +30,7 @@ from pydantic import (
     model_validator,
 )
 
+from psx_mcp import DISTRIBUTION_NAME
 from psx_mcp.harness.fixtures import repo_root
 
 SCHEMA_VERSION: Literal[1] = 1
@@ -281,7 +282,7 @@ def record_run(
 
 def _package_version() -> str | None:
     try:
-        return version("psx-mcp")
+        return version(DISTRIBUTION_NAME)
     except PackageNotFoundError:
         return None
 

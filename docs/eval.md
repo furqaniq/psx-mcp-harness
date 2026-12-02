@@ -190,6 +190,19 @@ export GEMINI_API_KEY="..."   # never commit this
 uv run psx-eval --results results/eval/history.json
 ```
 
+From an installed package (the eval extra supplies `google-genai` and `pyyaml`):
+
+```bash
+uvx --from 'psx-mcp-harness[eval]' psx-eval
+# or, for a local wheel:
+uvx --from '/absolute/path/to/psx_mcp_harness-0.1.0-py3-none-any.whl[eval]' psx-eval
+```
+
+The installed wheel ships a byte-identical copy of `evals/prompts.yaml` at
+`psx_mcp/data/prompts.yaml`, so `psx-eval` does not need a repository checkout.
+The distribution is `psx-mcp-harness`; do not install the unrelated `psx-mcp`
+project from PyPI. See [packaging.md](packaging.md).
+
 Useful options:
 
 ```bash
@@ -209,7 +222,7 @@ Environment variables:
 | `PSX_GEMINI_MIN_INTERVAL_SECONDS` | `12` | Minimum spacing between sequential calls |
 | `PSX_GEMINI_MAX_REQUESTS_PER_RUN` | `10` | Hard per-run request cap |
 | `PSX_EVAL_RESULTS` | `results/eval/history.json` | Results history path |
-| `PSX_EVAL_PROMPTS` | `evals/prompts.yaml` | Prompt catalogue path |
+| `PSX_EVAL_PROMPTS` | repo `evals/prompts.yaml`, else packaged copy | Prompt catalogue path |
 
 Exit codes:
 

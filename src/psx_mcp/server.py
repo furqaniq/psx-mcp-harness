@@ -9,6 +9,7 @@ from typing import Annotated
 from fastmcp import FastMCP
 from pydantic import Field
 
+from psx_mcp import __version__
 from psx_mcp.cache import AsyncTTLCache
 from psx_mcp.models import (
     CompanyFinancialsResponse,
@@ -70,7 +71,7 @@ def create_server(
                 if callable(close):
                     await close()
 
-    mcp = FastMCP("psx-mcp", lifespan=lifespan)
+    mcp = FastMCP("psx-mcp", version=__version__, lifespan=lifespan)
 
     @mcp.tool
     async def get_quote(
