@@ -113,7 +113,7 @@ summary, and per-prompt detail:
   "started_at": "2026-12-02T17:45:56.003400Z",
   "finished_at": "2026-12-02T17:45:56.129256Z",
   "duration_ms": 126,
-  "model": "gemini-3.1-flash-lite",
+  "model": "gemini-3.5-flash-lite",
   "request_budget": 10,
   "environment": {
     "python": "3.14.4",
