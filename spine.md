@@ -5,7 +5,7 @@ Repo: https://github.com/furqaniq/psx-mcp-harness
 Owner: furqaniq
 Visibility: public
 Default branch: main
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 Mode: normal
 
 ## Commands
@@ -33,8 +33,8 @@ Commands are established by issue 001 and must stay accurate; update this table 
 | 006 | `issues/006-company-financials.md` | `get_company_financials` | done | `uv run pytest` — 116 passed | `1927542` | derived TTM EPS, typed nulls for dividend/book value, 24h cache |
 | 007 | `issues/007-pdf-financial-parser.md` | PDF financial parser | done | `uv run pytest` — 140 passed | `684bce1` | OGDC Q1-2027 filing fixture; fills dividend 5.00 and BVPS 366.81; opt-in enrichment |
 | 008 | `issues/008-reliability-harness-results-json.md` | Reliability harness and results JSON | done | `uv run pytest` — 221 passed; `-m reliability` — 17 passed | `1531d0c` | Shared validators, results history, network guard, unit CI green; feature commit `e618348` |
-| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | todo | | | Unblocked by 010 (done); daily low-volume CI per source policy |
-| 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | done | docs review; `uv run pytest` — 221 passed | pending | `docs/source-policy.md`; public live PSX demo risk accepted; Gemini limits recorded |
+| 009 | `issues/009-live-scheduled-suite.md` | Live scheduled suite | done | `uv run pytest` — 246 passed; `-m reliability` — 17 passed; `-m live` — 4 passed (full 100-symbol run 2m58s) | pending | second surface: main-site market summary (`data-srip`); separate `results/live/history.json` and `live.yml`; ruff/format/mypy clean |
+| 010 | `issues/010-source-tos-quota-gate.md` | Source ToS and quota gate (HITL) | done | docs review; `uv run pytest` — 221 passed | `1d7eae5` | `docs/source-policy.md`; public live PSX demo risk accepted; Gemini limits recorded |
 | 011 | `issues/011-tool-use-eval-harness.md` | Tool-use eval harness | todo | | | Unblocked; fixture-backed eval, ≤10 requests/run per source policy |
 | 012 | `issues/012-pypi-packaging-uvx.md` | PyPI packaging and `uvx` | todo | | | Unblocked by 001 |
 | 013 | `issues/013-docker-streamable-http-deploy.md` | Docker and Streamable HTTP deploy | todo | | | Unblocked by 001 |
@@ -48,7 +48,7 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 ## Current
 
 - Current issue: none
-- Next issue: 009 (live suite), then 011/012/013/014
+- Next issue: 011 (tool-use eval), then 012/013/014
 - Started: 2026-11-29
 
 ## Decisions & blockers
@@ -74,6 +74,8 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 - 2026-12-01 — Issue 010 source decision (maintainer sign-off): `dps.psx.com.pk/robots.txt` is 404 (allow-all under RFC 9309); `www.psx.com.pk/robots.txt` allows all except `/cgi-bin/`. PSX's Terms of Use permit only a personal, non-commercial copy and prohibit robots/caching/redistribution; the PSX Market Data Legal Notice prohibits unlicensed dissemination, transmission, sale, and commercial use of prices, volumes, index levels, and PUCARS. The maintainer chose a public portfolio deployment with live PSX data and accepted the risk; mitigations are attribution, the not-affiliated/delayed/not-advice disclaimer, no resale or bulk export, rate limits, and takedown readiness. Full record: `docs/source-policy.md`.
 - 2026-12-01 — Issue 010 suite decisions (maintainer sign-off): the live suite runs once per day at low volume (manual dispatch allowed, never on PRs) and commits only pass/fail, timings, and derived drift, never raw payloads. Cross-checking uses a second PSX surface (main-site market summary vs the Data Portal company page), not a third party. No aggregator is admitted: Capital Stake is a commercial/PSX-authorised redistributor, Sarmaaya bans bots and redistribution, and Mettis is subscription-based. The real fixtures stay with provenance and takedown notes.
 - 2026-12-01 — Issue 010 Gemini decision (maintainer sign-off): `gemini-3.1-flash-lite` is on the free tier and supports function calling. The docs no longer publish static per-model RPM/RPD; limits are per project and visible only in AI Studio (sign-in required), and RPD resets at midnight Pacific. The eval is therefore fixture-backed (no live PSX data to Google), capped at 10 requests per run and one run per day, with a `PSX_GEMINI_MAX_REQUESTS_PER_RUN` guard added in issue 011.
+- 2026-12-02 — Issue 009 live-suite design: the second PSX surface is `https://www.psx.com.pk/market-summary/`, parsed in `sources/market_summary.py` through each row's `data-srip` attribute; one request yields the whole board, and it is used only for the drift check, never as a default quote source. Tolerances: coverage ≥95% of the 100-symbol KSE-100 universe; drift `max(Rs 0.50, 1%)` over 10 liquid symbols; P/E 0–500 and positive market cap for 5 large caps; KSE-100 exactly 100 rows, weights 100% ± 0.5, sector weighted change ±15%, contribution ±5,000 points, and no fabricated sector index level. All are documented in `docs/live-suite.md` and overridable by env vars.
+- 2026-12-02 — Issue 009 results and CI: live runs write `results/live/history.json` with `"harness": "live"`, separate from the reliability history, via `--live-results` or `PSX_LIVE_RESULTS`. The `live` marker now requires `tool`, `case`, and `description`, so each case is named in the results JSON. `.github/workflows/live.yml` runs weekdays at 10:30 UTC (after the session) plus manual dispatch, never on PRs, with a 45-minute timeout, and commits only the results JSON on `main` with `[skip ci]`; a live failure stays in that workflow. A full run is about 107 sequential requests and took 2m58s on 2026-12-02 with 100/100 coverage.
 
 ## Session log
 
@@ -88,4 +90,5 @@ Status values: `todo`, `in_progress`, `done`, `blocked`.
 | 2026-11-30 | 006 | done | `1927542` | company financials: derived TTM EPS, typed nulls, 24h cache, 116 tests |
 | 2026-11-30 | 007 | done | `684bce1` | PDF filing parser: OGDC Q1-2027 fixture, fills dividend/BVPS, graceful fallback, 24 new tests, 140 total |
 | 2026-12-01 | 008 | done | `1531d0c` | reliability harness: 4 validator modules, 17 fixture cases, results history, socket-blocked offline suite, unit CI; feature `e618348`, CI green `cf48bcb` |
-| 2026-12-01 | 010 | done | pending | source policy + sign-off: accepted-risk public live PSX demo, daily low-volume live CI, second PSX surface cross-check, fixtures retained, fixture-backed Gemini eval |
+| 2026-12-01 | 010 | done | `1d7eae5` | source policy + sign-off: accepted-risk public live PSX demo, daily low-volume live CI, second PSX surface cross-check, fixtures retained, fixture-backed Gemini eval |
+| 2026-12-02 | 009 | done | pending | live suite: 4 cases, main-site second surface, separate live history and workflow; full run 100/100 coverage in 2m58s |

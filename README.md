@@ -33,6 +33,8 @@ uv sync
 | Run the offline test suite | `uv run pytest` |
 | Run the fixture reliability suite | `uv run pytest -m reliability` |
 | Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
+| Run the live suite | `uv run pytest -m live` |
+| Record live results | `uv run pytest -m live --live-results results/live/history.json` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |
@@ -495,6 +497,12 @@ same committed dataset, so the taxonomy and the symbol index share one source
 of truth. Refresh it with `uv run python scripts/capture_kse100.py`; see
 `fixtures/README.md` for provenance and the sector-capture policy.
 
+The live suite uses a second PSX surface for cross-checking:
+`src/psx_mcp/sources/market_summary.py` parses
+`https://www.psx.com.pk/market-summary/`, whose sector rows carry a `data-srip`
+attribute. It is used only for the drift check, never as a default quote source
+or bulk mirror. See [`docs/live-suite.md`](docs/live-suite.md).
+
 ## Tests and fixtures
 
 `tests/` exercises the tools through FastMCP's in-process client, so schemas and
@@ -541,8 +549,8 @@ in `src/psx_mcp/harness/validators/`:
 - **Coverage** — `assert_coverage(passed, total, minimum)` returns the rate and
   fails below the threshold; all 100 KSE-100 tickers must resolve to themselves.
 
-The same validators are reused by the future live suite. Run the fixture suite
-with:
+The live suite has its own scoring helpers and thresholds; it does not reuse the
+fixture validators. Run the fixture suite with:
 
 ```bash
 uv run pytest -m reliability
@@ -563,3 +571,27 @@ capped at 50 runs) with mode, environment, per-case detail, and pass rate. The
 dashboard consumes only that file; see `results/README.md` for the schema and
 CI behavior. The default suite excludes `live`-marked tests and blocks real
 sockets for everything it runs, so the fixture suite is provably offline.
+
+### Live suite
+
+`tests/live/` is the scheduled, real-source suite. It is marked `live`, excluded
+from the default run, and never runs on pull requests. It checks:
+
+- **KSE-100 coverage** — every committed symbol must produce a parsed quote;
+  the default minimum is 95% of the 100-symbol universe.
+- **Cross-source drift** — the Data Portal company page is compared with the
+  PSX main-site market summary over 10 liquid symbols. The allowed difference
+  is `max(Rs 0.50, 1%)`.
+- **Large-cap financials** — EPS, P/E (0–500), and market cap must stay
+  plausible for `OGDC`, `LUCK`, `MCB`, `ENGRO`, and `FFC`.
+- **Sector sanity** — the live KSE-100 table must have 100 rows, weights must
+  sum to 100% ± 0.5, and each sector's weighted change must stay within ±15%
+  with no fabricated index level.
+
+A full run is about 107 sequential requests and took 2 m 58 s on 2026-12-02.
+Results go to a separate `results/live/history.json` (schema v1, 50-run cap,
+`"harness": "live"`), so live and fixture pass rates are never mixed.
+`.github/workflows/live.yml` runs weekdays after the session and on manual
+dispatch, with a 45-minute timeout; failures stay in the live workflow and do
+not take down unit CI. See [`docs/live-suite.md`](docs/live-suite.md) for the
+tolerances, environment variables, and request budget.

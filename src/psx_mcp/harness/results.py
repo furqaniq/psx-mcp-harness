@@ -33,6 +33,7 @@ from pydantic import (
 from psx_mcp.harness.fixtures import repo_root
 
 SCHEMA_VERSION: Literal[1] = 1
+Harness = Literal["reliability", "live"]
 HARNESS: Literal["reliability"] = "reliability"
 MAX_RUNS = 50
 MAX_ERROR_MESSAGE = 4_000
@@ -107,10 +108,10 @@ class RunSummary(BaseModel):
 
 
 class RunRecord(BaseModel):
-    """One reliability run."""
+    """One reliability or live run."""
 
     schema_version: Literal[1]
-    harness: Literal["reliability"]
+    harness: Harness
     run_id: str = Field(min_length=1)
     started_at: UtcDateTime
     finished_at: UtcDateTime
@@ -125,7 +126,7 @@ class History(BaseModel):
     """The committed history file: newest run last, capped at 50 runs."""
 
     schema_version: Literal[1]
-    harness: Literal["reliability"]
+    harness: Harness
     updated_at: UtcDateTime
     runs: list[RunRecord]
 
@@ -187,35 +188,40 @@ def capture_environment() -> RunEnvironment:
     )
 
 
-def empty_history(now: datetime | None = None) -> History:
+def empty_history(now: datetime | None = None, *, harness: Harness = HARNESS) -> History:
     """Return an empty, valid history anchored at ``now``."""
     return History(
         schema_version=SCHEMA_VERSION,
-        harness=HARNESS,
+        harness=harness,
         updated_at=now or datetime.now(UTC),
         runs=[],
     )
 
 
-def load_history(path: Path) -> History:
-    """Load and validate history, or return an empty history when absent."""
+def load_history(path: Path, *, harness: Harness = HARNESS) -> History:
+    """Load and validate history for ``harness``, or return an empty history when absent."""
     file_path = Path(path)
     if not file_path.is_file():
-        return empty_history()
+        return empty_history(harness=harness)
 
     try:
         raw = json.loads(file_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise ResultsHistoryError(
-            f"Invalid reliability history file at {file_path}: {exc}"
-        ) from exc
+        raise ResultsHistoryError(f"Invalid results history file at {file_path}: {exc}") from exc
 
     try:
-        return History.model_validate(raw)
+        history = History.model_validate(raw)
     except ValidationError as exc:
         raise ResultsHistoryError(
-            f"Invalid reliability history file or schema at {file_path}: {exc}"
+            f"Invalid results history file or schema at {file_path}: {exc}"
         ) from exc
+
+    if history.harness != harness:
+        raise ResultsHistoryError(
+            f"Results history at {file_path} is for harness {history.harness!r}, "
+            f"expected {harness!r}"
+        )
+    return history
 
 
 def append_run(
@@ -227,10 +233,14 @@ def append_run(
     """Append ``run``, keep the newest ``max_runs`` entries, refresh ``updated_at``."""
     if max_runs < 1:
         raise ValueError(f"max_runs must be >= 1, got {max_runs}")
+    if run.harness != history.harness:
+        raise ValueError(
+            f"run harness {run.harness!r} does not match history harness {history.harness!r}"
+        )
     runs = [*history.runs, run][-max_runs:]
     return History(
         schema_version=SCHEMA_VERSION,
-        harness=HARNESS,
+        harness=history.harness,
         updated_at=run.finished_at,
         runs=runs,
     )
@@ -264,7 +274,7 @@ def record_run(
     max_runs: int = MAX_RUNS,
 ) -> History:
     """Load, append, cap, and atomically persist one run."""
-    history = append_run(load_history(path), run, max_runs=max_runs)
+    history = append_run(load_history(path, harness=run.harness), run, max_runs=max_runs)
     write_history(path, history)
     return history
 

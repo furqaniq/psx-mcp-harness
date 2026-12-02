@@ -95,7 +95,9 @@ Captured on 2026-12-01. URLs are the public pages used for the decision.
 - The same terms prohibit caching, framing, and redistribution, and require
   prior written permission for any use beyond the personal copy. This is why a
   second PSX surface is used only for a low-volume parser cross-check and never
-  as a bulk mirror.
+  as a bulk mirror. The live suite parses the server-rendered
+  `/market-summary/` page (one request per run) and reads its `data-srip` row
+  attribute; it does not store or republish the page.
 
 ### Third-party aggregators
 
@@ -172,7 +174,8 @@ Every public surface (MCP response metadata, README, dashboard, demo) must show:
 - Quotes: 2-minute TTL. Financials and sector data: 24-hour TTL.
 - Live CI: at most one run per day, at most the KSE-100 constituent set, manual
   dispatch allowed, **never on pull requests**. Commit only pass/fail, timings,
-  and derived drift values; never raw pages or filings.
+  and derived drift values; never raw pages or filings. Live runs write to
+  `results/live/history.json`, separate from the fixture reliability history.
 - Public server (issues 013-015): add a per-client/IP limit of 30 requests per
   minute and 500 per day, a global upstream concurrency of 1, and no bulk
   export endpoint. Cold starts are acceptable.

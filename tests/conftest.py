@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 ROBOTS_URL = "https://dps.psx.com.pk/robots.txt"
+MAIN_SITE_ROBOTS_URL = "https://www.psx.com.pk/robots.txt"
 
 
 @pytest.fixture(autouse=True)
@@ -33,3 +34,10 @@ def allow_robots(request: pytest.FixtureRequest) -> None:
         return
     router = request.getfixturevalue("respx_mock")
     router.get(ROBOTS_URL).mock(return_value=httpx.Response(404))
+    router.get(MAIN_SITE_ROBOTS_URL).mock(
+        return_value=httpx.Response(
+            200,
+            text="User-agent: *\nDisallow: /cgi-bin/\n",
+            headers={"content-type": "text/plain"},
+        )
+    )

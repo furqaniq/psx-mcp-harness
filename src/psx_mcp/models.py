@@ -222,6 +222,40 @@ class KSE100Snapshot(BaseModel):
         return self
 
 
+class MarketSummaryRow(BaseModel):
+    """One symbol row from the PSX main-site market summary.
+
+    This is the second PSX surface used only for cross-checking the Data Portal
+    quote. Contract symbols (for example ``AICL-DEC``) keep their hyphen so the
+    parser can carry the whole page without pretending they are spot tickers.
+    """
+
+    symbol: str = Field(pattern=r"^[A-Z0-9][A-Z0-9-]*$")
+    name: str = Field(min_length=1)
+    previous_close: float = Field(ge=0)
+    open: float = Field(ge=0)
+    high: float = Field(ge=0)
+    low: float = Field(ge=0)
+    price: float = Field(ge=0)
+    change: float
+    volume: int = Field(ge=0)
+
+
+class MarketSummarySnapshot(BaseModel):
+    """Parsed main-site market summary across its sector tables."""
+
+    rows: list[MarketSummaryRow]
+    sector_tables: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> Self:
+        if not self.rows:
+            raise ValueError("market summary snapshot is empty")
+        if len({row.symbol for row in self.rows}) != len(self.rows):
+            raise ValueError("market summary snapshot contains duplicate tickers")
+        return self
+
+
 class SectorMover(BaseModel):
     """A notable gainer or loser inside a sector."""
 

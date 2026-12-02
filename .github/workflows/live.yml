@@ -1,0 +1,65 @@
+name: live
+
+on:
+  schedule:
+    # Weekdays at 10:30 UTC (15:30 PKT), after the PSX trading session.
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-suite
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Live suite
+        env:
+          PSX_LIVE_RESULTS: results/live/history.json
+          PSX_LIVE_COVERAGE_MIN_PASS_PERCENT: "95"
+          PSX_LIVE_DRIFT_ABSOLUTE: "0.50"
+          PSX_LIVE_DRIFT_RELATIVE: "0.01"
+        run: uv run pytest -m live
+
+      - name: Commit live history
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          if [ ! -f results/live/history.json ]; then
+            echo "No live history was written."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/live/history.json
+          if git diff --cached --quiet; then
+            echo "No live history change to commit."
+            exit 0
+          fi
+          git commit -m "chore(results): record live run [skip ci]"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          exit 1

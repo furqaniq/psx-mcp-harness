@@ -1,8 +1,15 @@
-# Reliability results
+# Results histories
 
-`results/reliability/history.json` is the committed reliability history. The
-dashboard reads only this file; there is no database. Playwright assertions use
-the same file, so its shape is a contract.
+There are two committed histories, both using the same versioned schema:
+
+| File | Harness | Produced by |
+|---|---|---|
+| `results/reliability/history.json` | `reliability` | Fixture-backed reliability suite (`pytest -m reliability`) |
+| `results/live/history.json` | `live` | Live scheduled suite (`pytest -m live`) |
+
+The dashboard reads these files; there is no database. Playwright assertions use
+the same shape, so it is a contract. Keeping live and fixture results in
+separate files means a scraper outage cannot lower the fixture pass rate.
 
 ## Shape
 
@@ -57,16 +64,16 @@ The file is a versioned envelope with runs appended newest-last:
 | Field | Meaning |
 |---|---|
 | `schema_version` | Results schema version; currently `1`. |
-| `harness` | Always `reliability` for this file. |
+| `harness` | `reliability` for the fixture file, `live` for the live file. |
 | `updated_at` | `finished_at` of the newest run (`runs[-1]`). |
 | `run_id` | UTC timestamp plus a six-hex-digit random suffix; unique per run. |
-| `mode` | `live` only when pytest's `-m` expression selects live tests without excluding them; otherwise `fixture`. |
+| `mode` | `fixture` for the reliability file, `live` for the live file. |
 | `environment.python` | Interpreter version that ran the suite. |
 | `environment.platform` | `sys.platform` and machine, e.g. `linux-x86_64`. |
 | `environment.package_version` | Installed `psx-mcp` version, or `null` if unavailable. |
 | `environment.git_sha` / `git_dirty` | Short HEAD and dirty flag; both `null` if git is unavailable. |
 | `environment.ci` | Whether `CI` is set in the environment. |
-| `summary.total` | Number of reliability cases that ran. |
+| `summary.total` | Number of cases that ran. |
 | `summary.passed` / `failed` / `skipped` | Case counts. |
 | `summary.pass_rate` | `passed / (passed + failed)`, or `null` when the denominator is zero. Skipped cases are excluded. |
 | `cases[].status` | `passed`, `failed`, or `skipped`. Any failed phase makes a case failed. |
@@ -95,6 +102,25 @@ replace) and appends to existing history. A malformed existing file fails
 loudly instead of being overwritten. Plain `uv run pytest` never writes this
 file.
 
+## Live history
+
+The live suite writes the same schema with `"harness": "live"` and
+`"mode": "live"`:
+
+```bash
+uv run pytest -m live --live-results results/live/history.json
+```
+
+`PSX_LIVE_RESULTS` is the CI fallback:
+
+```bash
+PSX_LIVE_RESULTS=results/live/history.json uv run pytest -m live
+```
+
+Live cases are named by tool, case id, and description, and failures include
+the symbol or sector plus a short error. The history never contains raw pages or
+filings: only pass/fail, timings, and derived values such as price differences.
+
 ## CI behavior
 
 `.github/workflows/unit.yml` runs the full offline suite on every push and pull
@@ -102,6 +128,12 @@ request. On pushes to `main` it then runs the reliability suite and commits the
 updated history with `[skip ci]`; failures are recorded because the results
 step runs with `if: always()`, and the workflow still fails when either pytest
 run fails. Pull requests never commit results.
+
+`.github/workflows/live.yml` runs the live suite on weekdays after the PSX
+session and on manual dispatch. It never runs on pull requests, has a 45-minute
+timeout, and commits `results/live/history.json` on `main` with `[skip ci]`. A
+live failure fails only that workflow, so scraper breakage is visible without
+blocking unit CI.
 
 The reliability suite is fixture-backed: `tests/conftest.py` blocks real socket
 connections for every test not marked `live`, so a regression that adds an

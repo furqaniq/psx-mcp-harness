@@ -51,17 +51,19 @@ def run(
     run_id: str = "run-20261130T170000Z-abc123",
     finished_at: datetime | None = None,
     cases: list[CaseResult] | None = None,
+    harness: str = HARNESS,
+    mode: str = "fixture",
 ) -> RunRecord:
     finished = finished_at or STARTED_AT + timedelta(seconds=2)
     case_list = cases if cases is not None else [case()]
     return RunRecord(
         schema_version=SCHEMA_VERSION,
-        harness=HARNESS,
+        harness=harness,  # type: ignore[arg-type]
         run_id=run_id,
         started_at=STARTED_AT,
         finished_at=finished,
         duration_ms=2_000,
-        mode="fixture",
+        mode=mode,  # type: ignore[arg-type]
         environment=capture_environment(),
         summary=summarize(case_list),
         cases=case_list,
@@ -229,3 +231,29 @@ def test_failed_case_error_round_trips(tmp_path: Path) -> None:
     assert loaded.status == "failed"
     assert loaded.error is not None
     assert len(loaded.error.message) == 5_000
+
+
+def test_live_history_round_trips_with_its_own_harness(tmp_path: Path) -> None:
+    path = tmp_path / "live" / "history.json"
+
+    record_run(path, run(harness="live", mode="live"))
+
+    history = load_history(path, harness="live")
+    assert history.harness == "live"
+    assert history.runs[-1].harness == "live"
+    assert history.runs[-1].mode == "live"
+
+
+def test_history_rejects_a_different_harness(tmp_path: Path) -> None:
+    path = tmp_path / "history.json"
+    record_run(path, run(harness="live", mode="live"))
+
+    with pytest.raises(ResultsHistoryError, match="expected 'reliability'"):
+        load_history(path)
+
+
+def test_append_run_rejects_a_mismatched_harness() -> None:
+    history = empty_history(STARTED_AT, harness="live")
+
+    with pytest.raises(ValueError, match="harness"):
+        append_run(history, run(harness="reliability"))

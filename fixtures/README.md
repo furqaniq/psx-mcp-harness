@@ -99,6 +99,24 @@ only the first (unconsolidated) occurrence of each anchor, so the consolidated
 section later in the report is ignored. The `.pdf` file is committed unchanged;
 tests verify the anchors offline and never download it.
 
+## `psx_main_site/market_summary.html`
+
+Minimized excerpt of the PSX main-site market summary used as the live suite's
+second price surface.
+
+| | |
+|---|---|
+| URL | `https://www.psx.com.pk/market-summary/` |
+| Captured | 2026-12-02 (one request, HTTP 200, 804,550 bytes) |
+| Kept | Three sector tables (`COMMERCIAL BANKS`, `OIL & GAS EXPLORATION COMPANIES`, `FUTURE CONTRACTS`), two or three data rows each, 2,501 bytes |
+| Why minimized | The full page is 800 KB; the parser only needs the sector-table header and `data-srip` row shape |
+
+The parser reads the header row (`SCRIP`, `LDCP`, `OPEN`, `HIGH`, `LOW`,
+`CURRENT`, `CHANGE`, `VOLUME`) and each row's `data-srip` attribute. The
+`FUTURE CONTRACTS` rows keep their `-DEC` suffix so the parser proves it
+carries contract symbols without treating them as spot tickers. A blank
+`CHANGE` cell means a flat close and is parsed as `0.0`.
+
 ## Takedown and attribution
 
 These fixtures are real PSX content, kept for offline test fidelity under the

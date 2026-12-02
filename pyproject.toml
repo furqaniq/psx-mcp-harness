@@ -29,7 +29,7 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
     "reliability(tool: str, case: str, description: str): fixture-backed reliability harness case",
-    "live: calls live PSX sources; excluded from the default offline suite",
+    "live(tool: str, case: str, description: str): calls live PSX sources; excluded from the default offline suite",
 ]
 
 [tool.ruff]
