@@ -96,3 +96,59 @@ jobs:
 
       - name: Smoke-test the installed stdio server
         run: uv run python scripts/smoke_stdio.py /tmp/smoke/bin/psx-mcp
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Build image
+        run: docker build -t psx-mcp:ci .
+
+      - name: Verify production image
+        run: uv run python scripts/verify_image.py psx-mcp:ci
+
+      - name: Start container
+        run: |
+          docker run -d --name psx-mcp-ci \
+            -p 127.0.0.1:8765:8765 \
+            -e PSX_MCP_TRANSPORT=http \
+            -e PORT=8765 \
+            psx-mcp:ci
+
+      - name: Wait for health
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/health >/dev/null; then
+              echo "healthy after ${attempt} attempt(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "health check did not pass within 60 seconds" >&2
+          exit 1
+
+      - name: Smoke-test Streamable HTTP
+        run: uv run python scripts/smoke_http.py http://127.0.0.1:8765
+
+      - name: Show container logs
+        if: failure()
+        run: docker logs psx-mcp-ci || true
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f psx-mcp-ci || true

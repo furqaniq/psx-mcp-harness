@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: psx-mcp
+    runtime: docker
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PSX_MCP_TRANSPORT
+        value: http
+      - key: PSX_MCP_HOST
+        value: 0.0.0.0

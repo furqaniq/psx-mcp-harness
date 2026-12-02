@@ -1,7 +1,7 @@
 # psx-mcp-harness
 
 An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
-stdio. The current v0.1 slice ships five tools — `get_quote(symbol)`,
+stdio or Streamable HTTP. The current v0.1 slice ships five tools — `get_quote(symbol)`,
 `search_symbol(query)`, `list_sectors()`, `get_sector_performance(sector)`, and
 `get_company_financials(symbol)` — with typed domain contracts, source metadata,
 freshness disclosure, machine-readable errors, a short-TTL cache, and polite
@@ -72,6 +72,39 @@ The `psx-eval` console script needs the eval extra:
 [docs/packaging.md](docs/packaging.md) for build checks, the stdio smoke test,
 the release process, and PyPI trusted-publisher setup.
 
+## Hosted Streamable HTTP
+
+The same server can run over Streamable HTTP instead of stdio. The hosted
+endpoint is `https://<service>.onrender.com/mcp`, with health and readiness at
+`/health` and `/ready`. Point an MCP client at the URL instead of a command:
+
+```json
+{
+  "mcpServers": {
+    "psx": {
+      "url": "https://<service>.onrender.com/mcp"
+    }
+  }
+}
+```
+
+The container sets `PSX_MCP_TRANSPORT=http`; `psx-mcp` and
+`uvx psx-mcp-harness` still default to stdio. Build and run the image locally:
+
+```bash
+docker build -t psx-mcp:local .
+docker run --rm -p 8000:8000 psx-mcp:local
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Render's free tier runs 0.1 CPU / 512 MB, spins down after 15 minutes without
+inbound traffic, and takes about a minute to wake. The first request after idle
+may time out; retry once the health endpoint responds. `render.yaml` is the
+committed Blueprint, and a maintainer must create the service from it in the
+Render dashboard. See [docs/deployment.md](docs/deployment.md) for environment
+variables, uvicorn-without-Docker, deploy steps, and the public-endpoint
+caveats.
+
 ## Requirements
 
 - Python 3.12+
@@ -91,6 +124,10 @@ uv sync
 | Build wheel and sdist | `uv build` |
 | Verify distribution contents | `uv run python scripts/verify_dist.py dist` |
 | Smoke-test an installed wheel over stdio | `uv run python scripts/smoke_stdio.py /path/to/venv/bin/psx-mcp` |
+| Build the production image | `docker build -t psx-mcp:local .` |
+| Run the production image | `docker run --rm -p 8000:8000 psx-mcp:local` |
+| Smoke-test a Streamable HTTP endpoint | `uv run python scripts/smoke_http.py http://127.0.0.1:8000` |
+| Verify production image contents | `uv run python scripts/verify_image.py psx-mcp:local` |
 | Run the offline test suite | `uv run pytest` |
 | Run the fixture reliability suite | `uv run pytest -m reliability` |
 | Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |

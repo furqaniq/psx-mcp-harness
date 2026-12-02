@@ -1,0 +1,42 @@
+# Version control and CI
+.git
+.github
+
+# Python environments and caches
+.venv
+__pycache__
+*.py[cod]
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Test, harness, and non-runtime trees
+tests
+fixtures
+results
+ui
+evals
+docs
+issues
+scripts
+conftest.py
+spine.md
+Requirements.md
+
+# Local/editor/OS noise
+.env
+.env.*
+.DS_Store
+.idea
+.vscode
+
+# Build outputs and dependencies
+dist
+build
+node_modules
+.next
+out
+playwright-report
+test-results

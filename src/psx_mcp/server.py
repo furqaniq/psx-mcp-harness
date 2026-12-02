@@ -1,13 +1,17 @@
 """FastMCP server entrypoint."""
 
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastmcp import FastMCP
 from pydantic import Field
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from psx_mcp import __version__
 from psx_mcp.cache import AsyncTTLCache
@@ -27,6 +31,60 @@ from psx_mcp.tools import financials, quotes, search, sectors
 
 ENRICHMENT_ENV = "PSX_MCP_FILING_ENRICHMENT"
 LOCAL_DIR_ENV = "PSX_MCP_FILING_LOCAL_DIR"
+TRANSPORT_ENV = "PSX_MCP_TRANSPORT"
+HOST_ENV = "PSX_MCP_HOST"
+PORT_ENV = "PSX_MCP_PORT"
+DEFAULT_HOST = "0.0.0.0"
+DEFAULT_PORT = 8000
+_HTTP_TRANSPORTS = frozenset({"http", "streamable-http", "streamable_http"})
+
+
+@dataclass(frozen=True)
+class TransportSettings:
+    """Resolved transport settings for one server launch."""
+
+    transport: Literal["stdio", "http"]
+    host: str
+    port: int
+
+
+def resolve_transport_settings(environ: Mapping[str, str] | None = None) -> TransportSettings:
+    """Resolve transport settings from the environment without starting a server.
+
+    ``PSX_MCP_TRANSPORT`` defaults to stdio. ``PORT`` (injected by the host)
+    takes precedence over ``PSX_MCP_PORT`` for the HTTP listener. Port values
+    are ignored in stdio mode so an unrelated ``PORT`` cannot break local use.
+    """
+    env = os.environ if environ is None else environ
+
+    raw_transport = env.get(TRANSPORT_ENV, "").strip().lower() or "stdio"
+    if raw_transport == "stdio":
+        return TransportSettings(transport="stdio", host=DEFAULT_HOST, port=DEFAULT_PORT)
+    if raw_transport not in _HTTP_TRANSPORTS:
+        message = f"Invalid {TRANSPORT_ENV}={raw_transport!r}: expected 'stdio' or 'http'."
+        raise SystemExit(message)
+
+    host = env.get(HOST_ENV, "").strip() or DEFAULT_HOST
+    raw_port, port_source = _port_value(env)
+    try:
+        port = int(raw_port)
+    except ValueError:
+        port = 0
+    if not 1 <= port <= 65535:
+        raise SystemExit(
+            f"Invalid {port_source}={raw_port!r}: expected an integer between 1 and 65535."
+        )
+
+    return TransportSettings(transport="http", host=host, port=port)
+
+
+def _port_value(env: Mapping[str, str]) -> tuple[str, str]:
+    """Return the port text and its environment variable name."""
+    for name in ("PORT", PORT_ENV):
+        value = env.get(name)
+        if value is not None and value.strip():
+            return value.strip(), name
+    return str(DEFAULT_PORT), "PORT"
 
 
 def create_server(
@@ -198,7 +256,27 @@ def create_server(
             sector_client, sector, requested_at=now(), cache=quote_cache
         )
 
+    async def health(_: Request) -> JSONResponse:
+        """Report process liveness and readiness without checking upstream sources."""
+        return JSONResponse(
+            {
+                "status": "ok",
+                "ready": True,
+                "name": "psx-mcp",
+                "version": __version__,
+                "transport": "http",
+            }
+        )
+
+    mcp.custom_route("/health", methods=["GET"])(health)
+    mcp.custom_route("/ready", methods=["GET"])(health)
+
     return mcp
+
+
+def create_http_app() -> Starlette:
+    """Build the Streamable HTTP ASGI app for uvicorn's ``--factory`` mode."""
+    return create_server().http_app(path="/mcp", stateless_http=True)
 
 
 def _env_truthy(name: str) -> bool:
@@ -207,4 +285,14 @@ def _env_truthy(name: str) -> bool:
 
 
 def main() -> None:
-    create_server().run()
+    settings = resolve_transport_settings()
+    if settings.transport == "stdio":
+        create_server().run()
+        return
+
+    create_server().run(
+        transport="http",
+        host=settings.host,
+        port=settings.port,
+        stateless_http=True,
+    )
