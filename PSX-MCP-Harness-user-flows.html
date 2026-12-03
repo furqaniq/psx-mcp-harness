@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>PSX MCP Harness — User Flows &amp; AI Test Cases</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230f5132'/%3E%3Cpolyline points='3.5,17 9,11 13,14 20.5,6' fill='none' stroke='%23f2ede3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='20.5' cy='6' r='1.4' fill='%23f2ede3'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="User flows, AI tool-use eval cases, reliability cases, live checks, and Playwright E2E coverage for the PSX MCP Harness v1.0.0."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f2ede3;
+      --paper-raised: #f9f5ec;
+      --paper-deep: #e9e2d4;
+      --ink: #16241e;
+      --ink-soft: #46564c;
+      --ink-faint: #78867b;
+      --pine: #0f5132;
+      --pine-deep: #0a3a24;
+      --pine-mist: #dce7dc;
+      --clay: #a8432b;
+      --clay-soft: #e7b7a8;
+      --ochre: #a9761f;
+      --ochre-soft: #efe0be;
+      --sage: #dce0d4;
+      --rule: #d8d2c3;
+      --rule-strong: #c4bdab;
+      --on-dark: #f2ede3;
+      --focus-ring: rgba(15, 81, 50, 0.2);
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --step--1: 0.76rem;
+      --step-0: 1.03rem;
+      --step-1: 1.22rem;
+      --step-2: 1.5rem;
+      --step-3: 2rem;
+      --step-4: 3.2rem;
+      --sidebar: 248px;
+      --content: 1120px;
+      --pad: clamp(1.1rem, 3.2vw, 2.6rem);
+      --radius: 3px;
+      --shadow: 4px 4px 0 var(--sage);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #0e1713;
+      --paper-raised: #16221c;
+      --paper-deep: #101b16;
+      --ink: #e9e4d6;
+      --ink-soft: #a9b3a8;
+      --ink-faint: #748177;
+      --pine: #6fb98c;
+      --pine-deep: #0a2116;
+      --pine-mist: #1b2a22;
+      --clay: #e08a72;
+      --clay-soft: #5c332a;
+      --ochre: #d9a64a;
+      --ochre-soft: #3a301d;
+      --sage: #22302a;
+      --rule: #2a3730;
+      --rule-strong: #3a4a40;
+      --on-dark: #f2ede3;
+      --focus-ring: rgba(111, 185, 140, 0.28);
+      --shadow: 4px 4px 0 #1d2a23;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: var(--step-0);
+      line-height: 1.6;
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--rule-strong);
+      text-underline-offset: 0.18em;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--pine);
+      text-decoration-color: var(--pine);
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      margin: 0;
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+    }
+
+    p,
+    dl,
+    dd {
+      margin: 0;
+    }
+
+    code,
+    kbd,
+    pre {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+    }
+
+    code {
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 0.08em 0.32em;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem 1.1rem;
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip {
+      position: absolute;
+      left: 1rem;
+      top: -4rem;
+      z-index: 10;
+      background: var(--pine);
+      color: var(--on-dark);
+      padding: 0.55rem 0.9rem;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-decoration: none;
+      transition: top 0.15s ease;
+    }
+
+    .skip:focus {
+      top: 1rem;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+      padding: 1.5rem 1.25rem;
+      background: var(--pine-deep);
+      color: var(--on-dark);
+      border-right: 1px solid var(--rule);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand__mark {
+      width: 34px;
+      height: 34px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(242, 237, 227, 0.22);
+      border-radius: 50%;
+    }
+
+    .brand__text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    .brand__text strong {
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .brand__text span {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.04em;
+      opacity: 0.66;
+      text-transform: uppercase;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      padding: 0.38rem 0.5rem;
+      border-left: 2px solid transparent;
+      color: rgba(242, 237, 227, 0.74);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      text-decoration: none;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .nav a span {
+      color: rgba(242, 237, 227, 0.38);
+      font-size: 0.64rem;
+      min-width: 1.4rem;
+    }
+
+    .nav a:hover,
+    .nav a[aria-current="true"] {
+      color: var(--on-dark);
+      border-left-color: var(--sage);
+    }
+
+    .side-foot {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(242, 237, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: rgba(242, 237, 227, 0.62);
+    }
+
+    .side-foot a {
+      color: rgba(242, 237, 227, 0.8);
+    }
+
+    .side-actions {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .side-button {
+      border: 1px solid rgba(242, 237, 227, 0.24);
+      background: transparent;
+      color: var(--on-dark);
+      border-radius: 2px;
+      padding: 0.3rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      cursor: pointer;
+    }
+
+    .side-button:hover {
+      border-color: var(--sage);
+      background: rgba(242, 237, 227, 0.06);
+    }
+
+    .main {
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.7rem var(--pad);
+      border-bottom: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--paper) 90%, transparent);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+    }
+
+    .topbar__title {
+      display: flex;
+      gap: 0.45rem;
+      align-items: baseline;
+      min-width: 0;
+    }
+
+    .topbar__title b {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .topbar__meta {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .content {
+      max-width: var(--content);
+      margin: 0 auto;
+      padding: clamp(1.6rem, 4vw, 3.6rem) var(--pad) 4rem;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--pine);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.3rem, 6vw, 4rem);
+      letter-spacing: -0.03em;
+      max-width: 18ch;
+    }
+
+    .hero .lead {
+      max-width: 72ch;
+      color: var(--ink-soft);
+      font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--ink-soft);
+      background: var(--paper-raised);
+      white-space: nowrap;
+    }
+
+    .badge--pine {
+      border-color: var(--pine);
+      color: var(--pine);
+      background: var(--pine-mist);
+    }
+
+    .badge--clay {
+      border-color: var(--clay);
+      color: var(--clay);
+      background: color-mix(in srgb, var(--clay) 8%, var(--paper-raised));
+    }
+
+    .badge--ochre {
+      border-color: var(--ochre);
+      color: var(--ochre);
+      background: var(--ochre-soft);
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+    }
+
+    .meta-line b {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin: 1.6rem 0 2.6rem;
+    }
+
+    .stat {
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+    }
+
+    .stat dt {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .stat dd {
+      margin-top: 0.25rem;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .stat small {
+      display: block;
+      margin-top: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      line-height: 1.45;
+      color: var(--ink-faint);
+    }
+
+    .stat--pine {
+      border-left: 3px solid var(--pine);
+    }
+
+    .stat--clay {
+      border-left: 3px solid var(--clay);
+    }
+
+    .stat--ochre {
+      border-left: 3px solid var(--ochre);
+    }
+
+    section {
+      scroll-margin-top: 4.2rem;
+      margin-top: 3.4rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.8rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 1.3rem;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      letter-spacing: -0.025em;
+    }
+
+    .section-head .kicker {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      white-space: nowrap;
+    }
+
+    .section-intro {
+      max-width: 76ch;
+      margin-bottom: 1.4rem;
+      color: var(--ink-soft);
+    }
+
+    .actor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .actor {
+      padding: 1rem;
+      background: var(--paper-raised);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+    }
+
+    .actor h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .actor p {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+    }
+
+    .actor .tag {
+      display: inline-block;
+      margin-top: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--ink-faint);
+    }
+
+    .flow {
+      margin-top: 1.1rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+      overflow: hidden;
+      break-inside: avoid;
+    }
+
+    .flow__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.55rem 0.9rem;
+      padding: 0.85rem 1rem;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .flow__id {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      color: var(--pine);
+      border: 1px solid var(--pine);
+      border-radius: 2px;
+      padding: 0.06rem 0.36rem;
+      white-space: nowrap;
+    }
+
+    .flow__head h3 {
+      font-size: 1.28rem;
+      flex: 1 1 20rem;
+      min-width: 12rem;
+    }
+
+    .flow__actor {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--ink-faint);
+    }
+
+    .flow__body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .flow__steps {
+      padding: 1rem 1.1rem;
+      border-right: 1px solid var(--rule);
+    }
+
+    .flow__aside {
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .flow__label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 0.35rem;
+    }
+
+    .steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: flow-step;
+    }
+
+    .steps li {
+      counter-increment: flow-step;
+      position: relative;
+      padding: 0 0 0.8rem 2rem;
+      font-size: 0.93rem;
+      color: var(--ink-soft);
+      break-inside: avoid;
+    }
+
+    .steps li:last-child {
+      padding-bottom: 0;
+    }
+
+    .steps li::before {
+      content: counter(flow-step, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 0.08rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--rule-strong);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--pine);
+      background: var(--paper);
+    }
+
+    .steps strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .steps code {
+      font-size: 0.76em;
+    }
+
+    .outcome {
+      padding: 0.65rem 0.75rem;
+      border-left: 2px solid var(--pine);
+      background: var(--pine-mist);
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+    }
+
+    .outcome strong {
+      color: var(--ink);
+    }
+
+    .failure {
+      padding: 0.65rem 0.75rem;
+      border-left: 2px solid var(--clay);
+      background: color-mix(in srgb, var(--clay) 7%, var(--paper-raised));
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    .failure strong {
+      color: var(--clay);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      margin-top: 0.35rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.08rem 0.36rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--ink-soft);
+      background: var(--paper);
+      white-space: nowrap;
+    }
+
+    .chip--pass {
+      border-color: var(--pine);
+      color: var(--pine);
+      background: var(--pine-mist);
+    }
+
+    .chip--fail {
+      border-color: var(--clay);
+      color: var(--clay);
+      background: color-mix(in srgb, var(--clay) 8%, var(--paper-raised));
+    }
+
+    .chip--warn {
+      border-color: var(--ochre);
+      color: var(--ochre);
+      background: var(--ochre-soft);
+    }
+
+    .chip--info {
+      border-color: var(--rule-strong);
+      color: var(--ink-faint);
+    }
+
+    .verify-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+    }
+
+    .verify-list span {
+      display: flex;
+      gap: 0.4rem;
+      align-items: baseline;
+    }
+
+    .verify-list b {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--ink);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      margin-top: 0.9rem;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 42rem;
+      font-size: 0.8rem;
+    }
+
+    caption {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    th,
+    td {
+      padding: 0.58rem 0.7rem;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      background: var(--paper);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover td {
+      background: color-mix(in srgb, var(--pine) 4%, transparent);
+    }
+
+    td.num,
+    th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    td code {
+      font-size: 0.74rem;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      white-space: nowrap;
+    }
+
+    .status::before {
+      content: "";
+      width: 0.38rem;
+      height: 0.38rem;
+      border-radius: 50%;
+      background: var(--ink-faint);
+    }
+
+    .status--pass::before {
+      background: var(--pine);
+    }
+
+    .status--fail::before {
+      background: var(--clay);
+    }
+
+    .status--warn::before {
+      background: var(--ochre);
+    }
+
+    .callout {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--rule-strong);
+      border-left: 3px solid var(--ochre);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      break-inside: avoid;
+    }
+
+    .callout strong {
+      color: var(--ink);
+    }
+
+    .callout--pine {
+      border-left-color: var(--pine);
+    }
+
+    .callout--clay {
+      border-left-color: var(--clay);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .two-col > *,
+    .flow__body > *,
+    .actor-grid > *,
+    .summary-grid > * {
+      min-width: 0;
+    }
+
+    .panel {
+      padding: 1rem;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+      break-inside: avoid;
+    }
+
+    .panel h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .panel p,
+    .panel li {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    .panel ul {
+      margin: 0.4rem 0 0;
+      padding-left: 1.1rem;
+    }
+
+    .panel li + li {
+      margin-top: 0.25rem;
+    }
+
+    .kv {
+      display: grid;
+      gap: 0.45rem;
+      margin-top: 0.6rem;
+    }
+
+    .kv div {
+      display: grid;
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+      gap: 0.6rem;
+      align-items: baseline;
+      font-size: 0.84rem;
+    }
+
+    .kv dt {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .kv dd {
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+
+    .code-block {
+      margin-top: 0.7rem;
+    }
+
+    .toc-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 1.2rem 0 0;
+    }
+
+    .toc-inline a {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      padding: 0.12rem 0.4rem;
+      text-decoration: none;
+      color: var(--ink-soft);
+      background: var(--paper-raised);
+    }
+
+    .toc-inline a:hover {
+      color: var(--pine);
+      border-color: var(--pine);
+    }
+
+    footer {
+      margin-top: 3.5rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      line-height: 1.7;
+      color: var(--ink-faint);
+      max-width: 82ch;
+    }
+
+    footer p + p {
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 1100px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .actor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .flow__body {
+        grid-template-columns: 1fr;
+      }
+
+      .flow__steps {
+        border-right: 0;
+        border-bottom: 1px solid var(--rule);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.8rem 1rem;
+        padding: 0.9rem var(--pad);
+      }
+
+      .nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        order: 3;
+        width: 100%;
+      }
+
+      .nav a {
+        border-left: 0;
+        border-bottom: 2px solid transparent;
+        padding: 0.3rem 0.4rem;
+      }
+
+      .nav a:hover,
+      .nav a[aria-current="true"] {
+        border-left-color: transparent;
+        border-bottom-color: var(--sage);
+      }
+
+      .side-foot {
+        margin: 0 0 0 auto;
+        padding: 0;
+        border-top: 0;
+        align-items: flex-end;
+      }
+
+      .side-foot .side-actions {
+        justify-content: flex-end;
+      }
+
+      .topbar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid,
+      .actor-grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .flow__head h3 {
+        flex-basis: 100%;
+      }
+
+      .kv div {
+        grid-template-columns: 1fr;
+        gap: 0.1rem;
+      }
+
+      .topbar__meta .hide-sm {
+        display: none;
+      }
+
+      table {
+        min-width: 0;
+      }
+
+      th {
+        white-space: normal;
+      }
+
+      th,
+      td {
+        padding: 0.45rem 0.45rem;
+        font-size: 0.74rem;
+      }
+
+      td code {
+        font-size: 0.68rem;
+      }
+
+      .table-wrap {
+        max-width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media print {
+      html,
+      html[data-theme="dark"] {
+        color-scheme: light;
+        --paper: #fff;
+        --paper-raised: #fff;
+        --paper-deep: #f5f5f2;
+        --ink: #111;
+        --ink-soft: #333;
+        --ink-faint: #666;
+        --pine: #0f5132;
+        --pine-deep: #0a3a24;
+        --pine-mist: #eef4ee;
+        --clay: #8d3522;
+        --clay-soft: #e7b7a8;
+        --ochre: #7a5412;
+        --ochre-soft: #f7efd9;
+        --sage: #eef0ea;
+        --rule: #ccc;
+        --rule-strong: #aaa;
+        --on-dark: #fff;
+        --shadow: none;
+      }
+
+      .sidebar,
+      .topbar,
+      .toc-inline,
+      .side-actions,
+      .skip {
+        display: none !important;
+      }
+
+      .shell {
+        display: block;
+      }
+
+      .content {
+        max-width: none;
+        padding: 0;
+      }
+
+      body {
+        font-size: 10.5pt;
+      }
+
+      section {
+        margin-top: 1.8rem;
+      }
+
+      .flow,
+      .panel,
+      .callout,
+      .stat,
+      .table-wrap {
+        break-inside: avoid;
+      }
+
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+
+      .table-wrap {
+        overflow: visible;
+        border-color: #bbb;
+      }
+
+      table {
+        min-width: 0;
+        font-size: 8.5pt;
+      }
+
+      th,
+      td {
+        padding: 0.35rem 0.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Document navigation">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f2ede3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3.5,17 9,11 13,14 20.5,6" />
+            <circle cx="20.5" cy="6" r="1.4" fill="#f2ede3" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <strong>PSX MCP Harness</strong>
+          <span>user flows · test cases</span>
+        </span>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <a href="#overview"><span>00</span>Overview</a>
+        <a href="#actors"><span>01</span>Actors &amp; surfaces</a>
+        <a href="#flows"><span>02</span>User flows</a>
+        <a href="#ai-tests"><span>03</span>AI test cases</a>
+        <a href="#harness-tests"><span>04</span>Harness &amp; E2E cases</a>
+        <a href="#contracts"><span>05</span>Contracts &amp; errors</a>
+        <a href="#traceability"><span>06</span>Traceability</a>
+        <a href="#status"><span>07</span>Current status</a>
+        <a href="#run"><span>08</span>Run it locally</a>
+      </nav>
+
+      <div class="side-foot">
+        <div>v1.0.0 · 2026-12-04</div>
+        <div>5 tools · 68 user stories</div>
+        <div class="side-actions">
+          <button class="side-button" type="button" id="theme-toggle" aria-pressed="false">Dark mode</button>
+          <button class="side-button" type="button" onclick="window.print()">Print / PDF</button>
+        </div>
+        <a href="https://github.com/furqaniq/psx-mcp-harness">Repository</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar__title">
+          <b>PSX MCP Harness</b>
+          <span>/</span>
+          <span>User flows &amp; AI test cases</span>
+        </div>
+        <div class="topbar__meta">
+          <span class="hide-sm">v1.0.0</span>
+          <span class="hide-sm">generated 2026-12-04</span>
+          <span>read-only reference</span>
+        </div>
+      </header>
+
+      <main class="content" id="main">
+        <header class="hero" id="overview">
+          <div class="eyebrow">PSX MCP Harness · v1.0.0</div>
+          <h1>User flows &amp; AI test cases.</h1>
+          <p class="lead">
+            A map of every user-facing path through the PSX MCP server, dashboard,
+            and PSX Agent, paired with the AI tool-use eval, reliability, live,
+            hardening, and Playwright cases that verify it. The goal is simple:
+            every answer should be attributable to a validated tool call, and
+            every failure should be typed and visible.
+          </p>
+          <div class="meta-line">
+            <span>Generated <b>2026-12-04</b></span>
+            <span>Distribution <b>psx-mcp-harness</b></span>
+            <span>Package <b>psx_mcp</b></span>
+            <span>Release <b>v1.0.0</b></span>
+          </div>
+          <div class="badges" aria-label="Document scope">
+            <span class="badge badge--pine">5 MCP tools</span>
+            <span class="badge">68 user stories</span>
+            <span class="badge">10 AI eval prompts</span>
+            <span class="badge">17 reliability cases</span>
+            <span class="badge">4 live cases</span>
+            <span class="badge">8 Playwright specs</span>
+            <span class="badge badge--ochre">release gate: PyPI / hosted deploy</span>
+          </div>
+          <nav class="toc-inline" aria-label="Quick links">
+            <a href="#flows">Flows</a>
+            <a href="#ai-tests">AI tests</a>
+            <a href="#harness-tests">Harness tests</a>
+            <a href="#contracts">Errors</a>
+            <a href="#status">Status</a>
+            <a href="#run">Commands</a>
+          </nav>
+        </header>
+
+        <dl class="summary-grid" aria-label="Project at a glance">
+          <div class="stat stat--pine">
+            <dt>MCP tools</dt>
+            <dd>5</dd>
+            <small>quote · search · sectors · sector performance · financials</small>
+          </div>
+          <div class="stat stat--pine">
+            <dt>Live coverage</dt>
+            <dd>100/100</dd>
+            <small>KSE-100 symbols · 4/4 cases · 2m 58s</small>
+          </div>
+          <div class="stat stat--ochre">
+            <dt>AI tool-use eval</dt>
+            <dd>9/10</dd>
+            <small>90% · passes the 0.9 gate · one visible failure</small>
+          </div>
+          <div class="stat stat--clay">
+            <dt>Release gate</dt>
+            <dd>Held</dd>
+            <small>PyPI project 404 · Render/Vercel credentials pending</small>
+          </div>
+        </dl>
+
+        <section id="actors" aria-labelledby="actors-h">
+          <div class="section-head">
+            <span class="kicker">01 / context</span>
+            <h2 id="actors-h">Actors &amp; surfaces</h2>
+          </div>
+          <p class="section-intro">
+            The same five-tool contract is exposed over stdio and Streamable HTTP.
+            Different actors reach it through an MCP client, the dashboard, or the
+            command line; the test harnesses cover each layer independently.
+          </p>
+
+          <div class="actor-grid">
+            <article class="actor">
+              <h3>Retail investor</h3>
+              <p>Asks an LLM or the PSX Agent for a quote, a company name, fundamentals, or a sector view. Needs freshness, source, and a clear error instead of a guess.</p>
+              <span class="tag">stories 1–12, 61–67</span>
+            </article>
+            <article class="actor">
+              <h3>Developer</h3>
+              <p>Connects an MCP client over stdio or HTTP, relies on typed schemas, cache behavior, polite retries, and a stable error taxonomy.</p>
+              <span class="tag">stories 13–22</span>
+            </article>
+            <article class="actor">
+              <h3>Analyst / student</h3>
+              <p>Uses sector aggregates and large-cap fundamentals for research without assembling numbers by hand; needs sanity checks and provenance.</p>
+              <span class="tag">stories 23–25</span>
+            </article>
+            <article class="actor">
+              <h3>Maintainer / operator</h3>
+              <p>Runs fixture, live, eval, and browser harnesses; watches independent CI jobs; keeps scraping polite and within quota.</p>
+              <span class="tag">stories 26–42, 50–60</span>
+            </article>
+            <article class="actor">
+              <h3>Portfolio reviewer</h3>
+              <p>Opens the hosted status page and agent demo, checks pass/fail history, and confirms no secret appears in browser traffic.</p>
+              <span class="tag">stories 43–52, 61–68</span>
+            </article>
+            <article class="actor">
+              <h3>Contributor</h3>
+              <p>Finds a modular source client, recorded fixtures, a release checklist, and install paths that work without a paid service.</p>
+              <span class="tag">stories 53–56</span>
+            </article>
+          </div>
+
+          <div class="callout callout--pine">
+            <strong>Core contract.</strong> Every successful tool response contains
+            exactly one data field plus <code>meta</code>: source, fetch time,
+            source data time, cache status, freshness, and the not-investment-advice
+            disclaimer. Every failure is a typed error; no defaulted or fabricated
+            value is returned.
+          </div>
+        </section>
+
+        <section id="flows" aria-labelledby="flows-h">
+          <div class="section-head">
+            <span class="kicker">02 / journeys</span>
+            <h2 id="flows-h">User flows</h2>
+          </div>
+          <p class="section-intro">
+            Each flow lists the trigger, the observable steps, the success state,
+            the failure paths, and the cases that verify it. Flow IDs are stable and
+            can be used in issue or release discussions.
+          </p>
+
+          <article class="flow" id="flow-01">
+            <div class="flow__head">
+              <span class="flow__id">F01</span>
+              <h3>Ask for a quote</h3>
+              <span class="flow__actor">retail investor · MCP client / agent</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Trigger.</strong> “What’s OGDC trading at right now?” reaches an LLM or the PSX Agent.</li>
+                  <li><strong>Tool selection.</strong> The model calls <code>get_quote(symbol="OGDC")</code>; the schema makes the ticker explicit.</li>
+                  <li><strong>Cache check.</strong> A 120-second quote entry may answer immediately with <code>cache=hit</code>; expired entries load once per key.</li>
+                  <li><strong>Source + validate.</strong> The company page is fetched politely, parsed, and validated into the quote domain model.</li>
+                  <li><strong>Envelope.</strong> Price, change, % change, OHLC, volume, previous close, source timestamp, freshness, cache state, and disclaimer are returned.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> a current or explicitly stale quote with a
+                  source timestamp. The answer is attributable to a validated
+                  <code>get_quote</code> call.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> <code>unknown_symbol</code>,
+                  <code>source_unavailable</code>, <code>rate_limited</code>,
+                  <code>robots_denied</code>, <code>parse_failure</code>. A failed
+                  call never becomes a guessed price.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>REL</b> quote.schema · sanity · consistency · unknown_symbol</span>
+                    <span><b>LIVE</b> live.kse100_coverage · live.cross_source_drift</span>
+                    <span><b>EVAL</b> quote.ogdc · quote.hbl · quote.mcb</span>
+                    <span><b>E2E</b> agent trace → data → answer</span>
+                  </div>
+                </div>
+                <div class="chips" aria-label="Related user stories">
+                  <span class="chip">stories 1–4</span>
+                  <span class="chip">54</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-02">
+            <div class="flow__head">
+              <span class="flow__id">F02</span>
+              <h3>Resolve a company name to a ticker</h3>
+              <span class="flow__actor">retail investor · search path</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Trigger.</strong> “Which ticker is Meezan Bank?” or “HB” arrives without a known symbol.</li>
+                  <li><strong>Offline lookup.</strong> <code>search_symbol(query)</code> reads the committed KSE-100 snapshot; no network call.</li>
+                  <li><strong>Ranking.</strong> Exact ticker, ticker prefix, company-name prefix, then fuzzy/typo matches; ties break by ticker.</li>
+                  <li><strong>Limit + metadata.</strong> At most 10 matches, each with score and sector; snapshot source and freshness are attached.</li>
+                  <li><strong>Empty is valid.</strong> Unknown input returns an empty <code>results</code> list rather than a guessed ticker.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> the user gets the canonical ticker (for
+                  example MEBL) and can ask for its quote or financials next.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> empty successful result for unknown
+                  input; no fabricated match. No source outage applies because the
+                  index is offline.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>REL</b> search.exact_ticker · fuzzy_name · unknown_empty · kse100_coverage</span>
+                    <span><b>EVAL</b> search.company_name · search.partial_ticker</span>
+                    <span><b>E2E</b> agent can call search before quote</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 5–6</span>
+                  <span class="chip">20</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-03">
+            <div class="flow__head">
+              <span class="flow__id">F03</span>
+              <h3>Read company fundamentals</h3>
+              <span class="flow__actor">retail investor · analyst</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Trigger.</strong> “What are OGDC’s latest EPS and P/E?” or “Show me LUCK’s market cap.”</li>
+                  <li><strong>Tool call.</strong> <code>get_company_financials(symbol)</code>.</li>
+                  <li><strong>Page first.</strong> The structured company page supplies EPS, P/E, market cap, shares, sector, and the page as-of time.</li>
+                  <li><strong>Optional filing.</strong> If enrichment is enabled, a registered PDF may fill only null fields; the page value wins on conflict.</li>
+                  <li><strong>Typed nulls.</strong> Fields PSX does not publish (dividend yield, last dividend, book value/share) are null with a reason in <code>missing_fields</code>.</li>
+                  <li><strong>TTM rule.</strong> EPS TTM is derived only when the annual and quarterly rows allow it; otherwise it is null, never guessed.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> a fundamentals envelope with P/E
+                  plausibility, source, cache state, and a human-readable reason for
+                  every missing field. A bad filing never fails the tool.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> <code>unknown_symbol</code>,
+                  <code>source_unavailable</code>, <code>parse_failure</code>;
+                  filing problems are reported in the optional filing block.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>REL</b> financials.schema · pe_plausibility · nulls_have_reasons · unknown_symbol</span>
+                    <span><b>LIVE</b> live.large_cap_financials</span>
+                    <span><b>EVAL</b> financials.ogdc · financials.luck</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 7–8</span>
+                  <span class="chip">12</span>
+                  <span class="chip">24</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-04">
+            <div class="flow__head">
+              <span class="flow__id">F04</span>
+              <h3>Explore sectors</h3>
+              <span class="flow__actor">retail investor · analyst</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>List.</strong> <code>list_sectors()</code> returns the canonical, sorted 36-name taxonomy from the committed fixture.</li>
+                  <li><strong>Ask.</strong> “How is the cement sector performing today?” calls <code>get_sector_performance(sector)</code>.</li>
+                  <li><strong>Aggregate.</strong> The KSE-100 constituent table supplies each member’s change, weight, contribution, and volume.</li>
+                  <li><strong>Compute.</strong> Advancers/decliners/unchanged, weighted change, top three gainers/losers, and total volume are derived.</li>
+                  <li><strong>No fabrication.</strong> PSX publishes no per-sector index level, so index fields are null with a note.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> a sector view that explains breadth and
+                  weighted movement without pretending a per-sector index exists.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> <code>unknown_sector</code> points
+                  at <code>list_sectors()</code>; a valid empty sector returns
+                  <code>empty_sector</code>; source outages are typed.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>REL</b> sectors.list_taxonomy · sector.schema · aggregate_consistency · unknown_sector</span>
+                    <span><b>LIVE</b> live.sector_index_sanity</span>
+                    <span><b>EVAL</b> sector.fertilizer_canonical · sector.food_alias · sectors.list</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 9–11</span>
+                  <span class="chip">23</span>
+                  <span class="chip">25</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-05">
+            <div class="flow__head">
+              <span class="flow__id">F05</span>
+              <h3>Install and connect locally</h3>
+              <span class="flow__actor">developer · stdio</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Install.</strong> Use a local checkout (<code>uv sync</code>), a built wheel (<code>uv build</code>), or the published package once available.</li>
+                  <li><strong>Launch.</strong> <code>uv run psx-mcp</code> or <code>uvx psx-mcp-harness</code> starts a stdio MCP server.</li>
+                  <li><strong>Configure.</strong> Point Claude Desktop/Code or another MCP client at the command; the five tool schemas are advertised.</li>
+                  <li><strong>Exercise.</strong> Offline tools work immediately; quote/sector/financial tools use the polite HTTP source path and cache.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> the client lists five tools and
+                  <code>serverInfo.version</code> is 1.0.0. No API key is needed for
+                  PSX data tools.
+                </div>
+                <div class="failure">
+                  <strong>Install caveats:</strong> the PyPI project
+                  <code>psx-mcp-harness</code> is not registered yet (404), and
+                  <code>uvx psx-mcp</code> would install an unrelated project. Use
+                  <code>--from</code> with the wheel or distribution name.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>PKG</b> wheel/sdist verification · clean-venv stdio smoke</span>
+                    <span><b>CI</b> package job · stdio smoke</span>
+                    <span><b>DOC</b> README install paths</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 13–16</span>
+                  <span class="chip">55</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-06">
+            <div class="flow__head">
+              <span class="flow__id">F06</span>
+              <h3>Use the hosted connector</h3>
+              <span class="flow__actor">developer · operator</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Deploy.</strong> Build the Docker image or apply <code>render.yaml</code>; set <code>PSX_MCP_TRANSPORT=http</code> and let the host supply <code>PORT</code>.</li>
+                  <li><strong>Connect.</strong> MCP clients use <code>https://&lt;service&gt;/mcp</code> instead of a command.</li>
+                  <li><strong>Health.</strong> <code>/health</code> and <code>/ready</code> return process state only; they never call PSX.</li>
+                  <li><strong>Verify.</strong> <code>smoke_http.py</code> compares HTTP tool schemas with stdio and calls the offline tools.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> the hosted endpoint advertises the same
+                  five tools and schemas as stdio; cold starts are visible but
+                  recoverable.
+                </div>
+                <div class="failure">
+                  <strong>Operational caveats:</strong> free-tier hosts sleep;
+                  there is no auth or per-user rate limiting yet; actual Render/Vercel
+                  deployment is blocked on maintainer credentials.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>CI</b> container job · image verification</span>
+                    <span><b>SMOKE</b> local Docker HTTP schema parity</span>
+                    <span><b>DOC</b> deployment guide · Render Blueprint</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 15</span>
+                  <span class="chip">21–22</span>
+                  <span class="chip">59–60</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-07">
+            <div class="flow__head">
+              <span class="flow__id">F07</span>
+              <h3>Read the status dashboard</h3>
+              <span class="flow__actor">portfolio reviewer · maintainer</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Build.</strong> The Next.js status page reads the committed reliability and eval histories at build time.</li>
+                  <li><strong>Summary.</strong> Latest pass/fail counts, pass rate, last eight runs, and an overall healthy/degraded/unknown status.</li>
+                  <li><strong>Detail.</strong> Expand case results or prompt results to see per-case failures, durations, and failure kinds.</li>
+                  <li><strong>Degrade.</strong> Missing or malformed histories become a supported empty/invalid state with the expected path and regeneration command.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> a reviewer can judge reliability at a
+                  glance and drill into a real failure without a database or client
+                  fetch.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> missing file → empty state;
+                  malformed JSON → invalid state; overall status becomes
+                  <code>unknown</code> rather than fabricated.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>UNIT</b> 73 Vitest tests (loader + SSR)</span>
+                    <span><b>E2E</b> status · empty state</span>
+                    <span><b>SEC</b> no-secrets traffic assertion</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 43–47</span>
+                  <span class="chip">50–52</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-08">
+            <div class="flow__head">
+              <span class="flow__id">F08</span>
+              <h3>Converse with the PSX Agent</h3>
+              <span class="flow__actor">visitor · portfolio reviewer</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Ask.</strong> The user submits a question; the browser appends a user turn and a pending assistant turn.</li>
+                  <li><strong>Proxy.</strong> The browser posts <code>{question, history}</code> to <code>/api/agent</code>; Gemini and MCP credentials stay server-side.</li>
+                  <li><strong>Model + tool.</strong> The route lists the real MCP tools, forces the first Gemini tool call, executes it, and validates the payload.</li>
+                  <li><strong>Trace.</strong> Tool name, JSON arguments, latency, and cache state are returned before the answer.</li>
+                  <li><strong>Answer.</strong> A validated-data slip, source/as-of/disclaimer strip, and the model answer appear in order.</li>
+                  <li><strong>Accumulate + reset.</strong> Earlier turns remain; a second question appends; Clear resets to the empty state without reloading.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> a multi-turn transcript where every
+                  answer is explainable by the surfaced tool call and validated
+                  data, with no browser-held secrets.
+                </div>
+                <div class="failure">
+                  <strong>Failure paths:</strong> tool failure → typed assistant
+                  turn (<code>unknown_symbol</code>, etc.); route/model failure →
+                  <code>mcp_error</code>, <code>model_error</code>,
+                  <code>rate_limited</code>, <code>timeout</code>, or
+                  <code>not_configured</code>. No silent spinner.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>E2E</b> pending → trace → data → answer</span>
+                    <span><b>E2E</b> second turn · clear · typed failure</span>
+                    <span><b>SEC</b> no key/token in browser traffic</span>
+                    <span><b>SMOKE</b> real MCP + Gemini manual run</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 45</span>
+                  <span class="chip">48–49</span>
+                  <span class="chip">61–68</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="flow" id="flow-09">
+            <div class="flow__head">
+              <span class="flow__id">F09</span>
+              <h3>Operate, verify, and release</h3>
+              <span class="flow__actor">maintainer · operator</span>
+            </div>
+            <div class="flow__body">
+              <div class="flow__steps">
+                <div class="flow__label">Path</div>
+                <ol class="steps">
+                  <li><strong>Every push.</strong> Fixture reliability, offline unit/integration, packaging, container, and dashboard jobs run independently.</li>
+                  <li><strong>Scheduled.</strong> The live suite checks 100 KSE-100 symbols and cross-source drift; the eval checks tool selection against ten prompts.</li>
+                  <li><strong>Browser.</strong> Playwright runs two production builds and a no-secrets traffic assertion in its own job.</li>
+                  <li><strong>Results.</strong> Only derived JSON is committed; raw source payloads never enter the repo.</li>
+                  <li><strong>Release.</strong> Version bump, release checklist, live/eval runs, packaging, Docker smoke, PyPI trusted publisher, hosted deploy, tag.</li>
+                </ol>
+              </div>
+              <div class="flow__aside">
+                <div class="outcome">
+                  <strong>Success:</strong> failures stay in their own job; the
+                  release checklist is repeatable; no deployment or PyPI publish is
+                  claimed before it actually runs.
+                </div>
+                <div class="failure">
+                  <strong>Release gates:</strong> PyPI project 404 / no trusted
+                  publisher; no Render or Vercel credentials; scheduled eval still
+                  needs the GitHub <code>GEMINI_API_KEY</code> secret.
+                </div>
+                <div>
+                  <div class="flow__label">Verified by</div>
+                  <div class="verify-list">
+                    <span><b>CI</b> unit · package · container · dashboard · e2e</span>
+                    <span><b>REL</b> 17 fixture cases</span>
+                    <span><b>LIVE</b> 4/4 · 100/100 coverage</span>
+                    <span><b>EVAL</b> 9/10 at 0.9 gate</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  <span class="chip">stories 26–42</span>
+                  <span class="chip">50–60</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="ai-tests" aria-labelledby="ai-tests-h">
+          <div class="section-head">
+            <span class="kicker">03 / AI</span>
+            <h2 id="ai-tests-h">AI tool-use test cases</h2>
+          </div>
+          <p class="section-intro">
+            The eval does not test general model knowledge. It sends the server’s
+            real tool schemas through an in-memory MCP client, forces function
+            calling, and scores tool selection and arguments against ten ground-truth
+            prompts. The release run scored <strong>9/10 (90%)</strong>, passing the
+            <strong>0.9</strong> gate.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <caption>EVAL — ten prompts · expected tool and arguments · release run</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Prompt</th>
+                  <th scope="col">Expected tool</th>
+                  <th scope="col">Expected arguments</th>
+                  <th scope="col">What it proves</th>
+                  <th scope="col">Run</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>quote.ogdc</code></td>
+                  <td>What is the latest share price of OGDC?</td>
+                  <td><code>get_quote</code></td>
+                  <td><code>{"symbol":"OGDC"}</code></td>
+                  <td>Explicit-ticker quote</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>quote.hbl</code></td>
+                  <td>Give me the current quote for HBL.</td>
+                  <td><code>get_quote</code></td>
+                  <td><code>{"symbol":"HBL"}</code></td>
+                  <td>Explicit-ticker quote</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>search.company_name</code></td>
+                  <td>Which KSE-100 ticker corresponds to Meezan Bank?</td>
+                  <td><code>search_symbol</code></td>
+                  <td><code>{"query":"Meezan Bank"}</code></td>
+                  <td>Name → MEBL resolution</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>search.partial_ticker</code></td>
+                  <td>Which KSE-100 symbols have a ticker starting with HB?</td>
+                  <td><code>search_symbol</code></td>
+                  <td><code>{"query":"HB"}</code></td>
+                  <td>Partial-ticker search</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>sector.fertilizer_canonical</code></td>
+                  <td>How is the FERTILIZER sector performing today?</td>
+                  <td><code>get_sector_performance</code></td>
+                  <td><code>{"sector":"FERTILIZER"}</code></td>
+                  <td>Canonical sector name</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>sector.food_alias</code></td>
+                  <td>How did the food and personal care products sector perform today?</td>
+                  <td><code>get_sector_performance</code></td>
+                  <td><code>{"sector":"FOOD &amp; PERSONAL CARE PRODUCTS"}</code></td>
+                  <td>Alias / case / &amp; folding</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>sectors.list</code></td>
+                  <td>List the PSX sectors you support.</td>
+                  <td><code>list_sectors</code></td>
+                  <td><code>{}</code></td>
+                  <td>Taxonomy listing</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>financials.ogdc</code></td>
+                  <td>What are OGDC’s latest EPS and P/E?</td>
+                  <td><code>get_company_financials</code></td>
+                  <td><code>{"symbol":"OGDC"}</code></td>
+                  <td>Company financials</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>financials.luck</code></td>
+                  <td>Show me LUCK’s market cap and other financial fundamentals.</td>
+                  <td><code>get_company_financials</code></td>
+                  <td><code>{"symbol":"LUCK"}</code></td>
+                  <td>Company financials</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>quote.mcb</code></td>
+                  <td>What is MCB’s current share price?</td>
+                  <td><code>get_quote</code></td>
+                  <td><code>{"symbol":"MCB"}</code></td>
+                  <td>Explicit-ticker quote</td>
+                  <td><span class="status status--fail">fail</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout callout--clay">
+            <strong>The one visible failure.</strong> <code>quote.mcb</code> selected
+            <code>search_symbol</code> instead of <code>get_quote</code>. The result is
+            recorded with <code>wrong_tool</code>, <code>missing_arg</code>, and
+            <code>unexpected_arg</code> failure kinds. It is intentionally kept in the
+            committed history; the 9/10 score still meets the release gate.
+          </div>
+
+          <div class="two-col" style="margin-top:1rem">
+            <div class="panel">
+              <h3>How the eval works</h3>
+              <ul>
+                <li>Loads ten prompts from <code>evals/prompts.yaml</code>.</li>
+                <li>Lists the real tool names, descriptions, and JSON schemas through an in-memory FastMCP client.</li>
+                <li>Forces Gemini function calling with <code>mode=ANY</code>, <code>temperature=0</code>, one request per prompt.</li>
+                <li>Scores wrong tool, missing argument, mismatched value, and unexpected argument separately.</li>
+                <li>Writes per-prompt detail and aggregate pass rate to <code>results/eval/history.json</code>.</li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h3>What it deliberately does not do</h3>
+              <ul>
+                <li>It never calls a PSX data tool, so no market payload reaches the model.</li>
+                <li>It never uses a live MCP transport; schemas come from the in-process server.</li>
+                <li>It does not hide a failing prompt by deleting it from the catalogue.</li>
+                <li>It does not run unattended without the request budget and quota caveat.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="harness-tests" aria-labelledby="harness-tests-h">
+          <div class="section-head">
+            <span class="kicker">04 / verification</span>
+            <h2 id="harness-tests-h">Harness, live, hardening &amp; E2E cases</h2>
+          </div>
+          <p class="section-intro">
+            Six independent surfaces cover different failure modes. A source break
+            fails the reliability/live suites; a tool-selection regression fails the
+            eval; a dashboard or conversation regression fails Playwright.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <caption>REL — 17 fixture-backed reliability cases · latest run 17/17</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Tool</th>
+                  <th scope="col">Invariant</th>
+                  <th scope="col">Latest</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>quote.schema</code></td><td><code>get_quote</code></td><td>Payload matches the domain schema</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>quote.sanity</code></td><td><code>get_quote</code></td><td>Numeric values obey sanity bounds</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>quote.consistency</code></td><td><code>get_quote</code></td><td>Change and % change agree with price and previous close</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>quote.unknown_symbol</code></td><td><code>get_quote</code></td><td>Unknown ticker returns a typed error, never a fabricated quote</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>search.exact_ticker</code></td><td><code>search_symbol</code></td><td>Exact ticker ranks first with the strongest match tier</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>search.fuzzy_name</code></td><td><code>search_symbol</code></td><td>Misspelled company name resolves to the canonical ticker</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>search.unknown_empty</code></td><td><code>search_symbol</code></td><td>Unknown input returns an empty successful result, not a guess</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>search.kse100_coverage</code></td><td><code>search_symbol</code></td><td>Every KSE-100 ticker resolves to itself</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>sectors.list_taxonomy</code></td><td><code>list_sectors</code></td><td>List matches the complete canonical taxonomy</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>sector.schema</code></td><td><code>get_sector_performance</code></td><td>Payload matches the domain schema</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>sector.aggregate_consistency</code></td><td><code>get_sector_performance</code></td><td>Counts, movers, and index-null notes agree with the KSE-100 fixture</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>sector.unknown_sector</code></td><td><code>get_sector_performance</code></td><td>Unknown sector returns a typed error without fetching the index</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>financials.schema</code></td><td><code>get_company_financials</code></td><td>Payload matches the domain schema</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>financials.pe_plausibility</code></td><td><code>get_company_financials</code></td><td>P/E is null or within the plausible 0–500 range</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>financials.nulls_have_reasons</code></td><td><code>get_company_financials</code></td><td>Every null field carries a non-empty <code>missing_fields</code> reason</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>financials.unknown_symbol</code></td><td><code>get_company_financials</code></td><td>Unknown ticker returns a typed error, never defaulted financials</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td><code>envelope.disclaimer</code></td><td><code>list_sectors</code></td><td>Every successful response carries the not-investment-advice disclaimer</td><td><span class="status status--pass">pass</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <caption>LIVE — four scheduled real-source cases · release run 4/4 · 100/100 coverage</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Tool</th>
+                  <th scope="col">What it proves</th>
+                  <th scope="col">Release run</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>live.kse100_coverage</code></td>
+                  <td><code>get_quote</code></td>
+                  <td>Every committed KSE-100 symbol yields a parsed quote</td>
+                  <td><span class="status status--pass">100/100 · 100.0%</span></td>
+                </tr>
+                <tr>
+                  <td><code>live.cross_source_drift</code></td>
+                  <td><code>get_quote</code></td>
+                  <td>Company-page prices agree with the main-site market summary within <code>max(Rs 0.50, 1%)</code></td>
+                  <td><span class="status status--pass">10/10 within tolerance</span></td>
+                </tr>
+                <tr>
+                  <td><code>live.large_cap_financials</code></td>
+                  <td><code>get_company_financials</code></td>
+                  <td>Large-cap EPS, P/E, and market cap stay plausible</td>
+                  <td><span class="status status--pass">5/5 cases</span></td>
+                </tr>
+                <tr>
+                  <td><code>live.sector_index_sanity</code></td>
+                  <td><code>get_sector_performance</code></td>
+                  <td>100 KSE-100 rows, 36 sectors, weights sum ~100%, no fabricated sector index</td>
+                  <td><span class="status status--pass">100 rows · 36 sectors</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <caption>HARD — repeated and concurrent cache/backoff verification</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Scenario</th>
+                  <th scope="col">Assertion</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>HARD-01</code></td>
+                  <td>40 concurrent identical quote calls</td>
+                  <td>Exactly one source load; all callers succeed; repeated calls are cache hits with no source work</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>HARD-02</code></td>
+                  <td>40 concurrent calls after TTL expiry during an outage</td>
+                  <td>Exactly one outage attempt; all callers receive the stale quote with <code>is_stale=true</code></td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>HARD-03</code></td>
+                  <td>429 → 429 → 200 under concurrent calls</td>
+                  <td>Exactly three HTTP attempts; delays <code>[0.25, 0.5]</code>; all succeed; later call is cached</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>HARD-04</code></td>
+                  <td>Direct cache loads before and after expiry</td>
+                  <td>Concurrent loads coalesce; one refresh after expiry; then a hit</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <caption>E2E — eight Playwright specs · main 7 · empty 1</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Spec</th>
+                  <th scope="col">What it asserts</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>E2E-01</code></td>
+                  <td>Status view</td>
+                  <td>Fixture histories render: heading, <code>degraded</code>, 17/17, 9/10, then <code>quote.mcb</code> and <code>wrong_tool</code></td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-02</code></td>
+                  <td>Agent happy path</td>
+                  <td>User turn → <code>Agent working</code> → trace → validated data → answer, in that order</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-03</code></td>
+                  <td>Second question</td>
+                  <td>A second turn appends; both turns remain; the second request carries the first turn in history</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-04</code></td>
+                  <td>Clear</td>
+                  <td>Resets to the empty state without navigation or reload</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-05</code></td>
+                  <td>Typed failure</td>
+                  <td>A 502 body renders <code>Agent failure</code> with the kind/message and no answer</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-06</code></td>
+                  <td>No secrets — pages</td>
+                  <td>All URLs, request/response headers, HTML/JS/JSON bodies, and DOM omit placeholders, API-key literals, private keys, and Authorization headers</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-07</code></td>
+                  <td>No secrets — proxy</td>
+                  <td>An offline direct <code>POST /api/agent</code> returns a typed <code>mcp_error</code> without echoing credentials</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+                <tr>
+                  <td><code>E2E-08</code></td>
+                  <td>Empty status</td>
+                  <td>Both missing-result states, <code>unknown</code> status, and the regeneration commands</td>
+                  <td><span class="status status--pass">pass</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout callout--pine">
+            <strong>Deterministic by design.</strong> Playwright builds two throwaway
+            production copies in OS temp directories: one with frozen fixture result
+            histories and one with an empty results directory. The agent specs
+            intercept <code>POST /api/agent</code>, so the E2E suite never calls Gemini
+            or a live MCP server.
+          </div>
+        </section>
+
+        <section id="contracts" aria-labelledby="contracts-h">
+          <div class="section-head">
+            <span class="kicker">05 / contracts</span>
+            <h2 id="contracts-h">Response, error &amp; freshness contracts</h2>
+          </div>
+          <p class="section-intro">
+            The tool layer never returns unvalidated data. Every success has one
+            data field and metadata; every failure is typed. These are the shapes the
+            tests and the agent rely on.
+          </p>
+
+          <div class="two-col">
+            <div class="panel">
+              <h3>Tool error kinds</h3>
+              <div class="table-wrap" style="margin-top:0.4rem">
+                <table style="min-width:0">
+                  <thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>unknown_symbol</code></td><td>Blank/404/other-ticker page; no quote was fabricated</td></tr>
+                    <tr><td><code>unknown_sector</code></td><td>Sector not in the committed taxonomy; points at <code>list_sectors()</code></td></tr>
+                    <tr><td><code>empty_sector</code></td><td>Valid sector with no mapped KSE-100 constituents</td></tr>
+                    <tr><td><code>source_unavailable</code></td><td>Network/timeout/exhausted 5xx retry budget</td></tr>
+                    <tr><td><code>rate_limited</code></td><td>Source returned 429 for every attempt</td></tr>
+                    <tr><td><code>robots_denied</code></td><td><code>robots.txt</code> disallows the path or is unavailable</td></tr>
+                    <tr><td><code>parse_failure</code></td><td>Page/PDF loaded but required fields are missing/inconsistent</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Agent route error kinds</h3>
+              <div class="table-wrap" style="margin-top:0.4rem">
+                <table style="min-width:0">
+                  <thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>invalid_request</code></td><td>Malformed/oversized question or history</td></tr>
+                    <tr><td><code>not_configured</code></td><td>Missing Gemini key or MCP URL</td></tr>
+                    <tr><td><code>mcp_error</code></td><td>MCP connect/list/call failed</td></tr>
+                    <tr><td><code>model_error</code></td><td>Gemini failed, returned no content, or exceeded the tool-round bound</td></tr>
+                    <tr><td><code>invalid_payload</code></td><td>Tool result was not JSON or lacked a boolean <code>ok</code></td></tr>
+                    <tr><td><code>rate_limited</code></td><td>Gemini quota/429</td></tr>
+                    <tr><td><code>timeout</code></td><td>Overall deadline expired</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:1rem">
+            <h3>Success envelope (abridged)</h3>
+            <pre class="code-block"><code>{
+  "ok": true,
+  "quote": { "symbol": "OGDC", "price": 142.55, "change": 3.20, ... },
+  "error": null,
+  "meta": {
+    "source": { "name": "PSX Data Portal", "url": "https://..." },
+    "fetched_at": "2026-12-03T11:25:52Z",
+    "data_timestamp": "2026-12-03T15:49:00+05:00",
+    "data_age_seconds": 120,
+    "is_stale": false,
+    "freshness_note": "Data is current, though it may be delayed by up to 15 minutes.",
+    "cache": { "status": "hit", "age_seconds": 18, "ttl_seconds": 120 },
+    "disclaimer": {
+      "not_investment_advice": true,
+      "data_may_be_delayed": true,
+      "text": "Not investment advice. Data may be delayed..."
+    }
+  }
+}</code></pre>
+          </div>
+
+          <div class="callout">
+            <strong>Freshness rule of thumb.</strong> Timestamps describe the
+            source’s data time, not the request time. A quote becomes stale after 15
+            minutes; a cache serve during an accepted outage always forces
+            <code>is_stale=true</code> and adds a source-outage note. Unknown input
+            and parse failures never serve stale data.
+          </div>
+        </section>
+
+        <section id="traceability" aria-labelledby="traceability-h">
+          <div class="section-head">
+            <span class="kicker">06 / traceability</span>
+            <h2 id="traceability-h">User story → flow → test</h2>
+          </div>
+          <p class="section-intro">
+            A compact map from the PRD’s 68 user stories to the flows and test
+            surfaces above. Ranges are inclusive; a story may appear in more than one
+            flow.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <caption>Traceability matrix</caption>
+              <thead>
+                <tr>
+                  <th scope="col">User stories</th>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Primary flow</th>
+                  <th scope="col">Verification</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1–4</td><td>Quote, freshness, disclaimer, typed source errors</td><td>F01</td><td>REL quote.* · LIVE coverage/drift · E2E agent</td></tr>
+                <tr><td>5–6</td><td>Name/partial-ticker resolution, fuzzy matching</td><td>F02</td><td>REL search.* · EVAL search.*</td></tr>
+                <tr><td>7–8, 12, 24</td><td>Fundamentals, EPS TTM/quarter, source citation</td><td>F03</td><td>REL financials.* · LIVE financials · EVAL financials.*</td></tr>
+                <tr><td>9–11, 23, 25</td><td>Sector taxonomy, performance, sanity</td><td>F04</td><td>REL sectors/sector.* · LIVE sector sanity · EVAL sector.*</td></tr>
+                <tr><td>13–16, 55</td><td>MCP interface, uvx/local install, PyPI path</td><td>F05</td><td>PKG wheel/sdist · stdio smoke · README</td></tr>
+                <tr><td>15, 21–22, 59–60</td><td>Hosted HTTP, Docker, free-tier caveats</td><td>F06</td><td>Container CI · HTTP schema-parity smoke · deployment docs</td></tr>
+                <tr><td>26–35, 57–58</td><td>Schema/sanity/consistency/coverage, fixture + live harnesses, cache/politeness</td><td>F09</td><td>REL 17 · LIVE 4 · HARD 4 · CI jobs</td></tr>
+                <tr><td>36–42</td><td>AI eval ground truth, forced tool calls, results JSON, quota</td><td>F09 / AI tests</td><td>EVAL 10 · results/eval/history.json</td></tr>
+                <tr><td>43–47, 50–52</td><td>Status page, trend, graceful missing data, no secrets</td><td>F07</td><td>Vitest 73 · E2E status/empty/secrets</td></tr>
+                <tr><td>45, 48–49, 61–68</td><td>PSX Agent transcript, trace, pending, clear, typed failure, secret proxy</td><td>F08</td><td>E2E agent 5 + secrets 2 · manual real smoke</td></tr>
+                <tr><td>53–56</td><td>Milestones, v1.0 coverage, README, modular sources</td><td>F05 / F09</td><td>Roadmap · release checklist · source policy</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="status" aria-labelledby="status-h">
+          <div class="section-head">
+            <span class="kicker">07 / snapshot</span>
+            <h2 id="status-h">Current verification status</h2>
+          </div>
+          <p class="section-intro">
+            Release run recorded on 2026-12-03 for v1.0.0. Local artifacts and
+            offline checks are green; external publication and hosted deployment
+            remain gated.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <caption>Release verification snapshot</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Surface</th>
+                  <th scope="col">Command</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Offline suite</td><td><code>uv run pytest</code></td><td>336 passed, 4 deselected</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Fixture reliability</td><td><code>uv run pytest -m reliability</code></td><td>17/17</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Live suite</td><td><code>uv run pytest -m live</code></td><td>4/4 · 100/100 coverage · 2m58s</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>AI eval</td><td><code>uv run psx-eval --min-pass-rate 0.9</code></td><td>9/10 · 90% · gate passes</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Dashboard Vitest</td><td><code>npm --prefix dashboard test</code></td><td>73 passed</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Playwright E2E</td><td><code>npm --prefix dashboard run test:e2e</code></td><td>8 passed</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Packaging</td><td><code>uv build</code> · <code>verify_dist.py</code> · stdio smoke</td><td>1.0.0 wheel/sdist verified</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>Docker + HTTP</td><td><code>verify_image.py</code> · <code>smoke_http.py</code></td><td>1.0.0 image · schema parity</td><td><span class="status status--pass">pass</span></td></tr>
+                <tr><td>PyPI publication</td><td>trusted publisher + <code>v1.0.0</code> tag</td><td>project 404; no trusted publisher</td><td><span class="status status--warn">blocked</span></td></tr>
+                <tr><td>Render / Vercel</td><td>apply blueprint / deploy dashboard</td><td>no credentials available</td><td><span class="status status--warn">blocked</span></td></tr>
+                <tr><td>v1.0.0 tag/release</td><td><code>git tag v1.0.0 && git push</code></td><td>held by maintainer decision</td><td><span class="status status--warn">held</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="two-col" style="margin-top:1rem">
+            <div class="panel">
+              <h3>What is already usable</h3>
+              <ul>
+                <li>Local checkout, local wheel, stdio MCP server</li>
+                <li>Docker image and Streamable HTTP endpoint</li>
+                <li>Status dashboard and PSX Agent</li>
+                <li>All harnesses, packaging checks, and E2E</li>
+                <li>GitHub release assets can be attached without PyPI</li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h3>What remains external</h3>
+              <ul>
+                <li>Create the PyPI project and pending trusted publisher for <code>psx-mcp-harness</code></li>
+                <li>Configure Render and Vercel credentials, then run hosted smokes</li>
+                <li>Add the GitHub <code>GEMINI_API_KEY</code> secret for scheduled eval</li>
+                <li>Approve and push the <code>v1.0.0</code> tag only after the publish path is ready</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="run" aria-labelledby="run-h">
+          <div class="section-head">
+            <span class="kicker">08 / appendix</span>
+            <h2 id="run-h">Run it locally</h2>
+          </div>
+          <p class="section-intro">
+            Everything below works without PyPI or a hosted deployment. See the
+            repository README and the release checklist for the full environment
+            matrix.
+          </p>
+
+          <div class="two-col">
+            <div class="panel">
+              <h3>Server + harnesses</h3>
+              <pre class="code-block"><code>uv sync
+uv run pytest
+uv run pytest -m reliability
+uv run psx-mcp
+
+# HTTP mode
+PSX_MCP_TRANSPORT=http PSX_MCP_PORT=8000 uv run psx-mcp
+uv run python scripts/smoke_http.py http://127.0.0.1:8000
+
+# live + eval
+uv run pytest -m live
+export GEMINI_API_KEY="..."
+uv run psx-eval --results results/eval/history.json</code></pre>
+            </div>
+            <div class="panel">
+              <h3>Dashboard + agent</h3>
+              <pre class="code-block"><code>npm --prefix dashboard ci
+npm --prefix dashboard run dev
+
+# agent needs the local MCP URL + key
+cp dashboard/.env.example dashboard/.env.local
+# GEMINI_API_KEY=...
+# PSX_MCP_URL=http://127.0.0.1:8000/mcp
+
+npm --prefix dashboard test
+npm --prefix dashboard run test:e2e
+cd dashboard &amp;&amp; node scripts/smoke-dashboard.mjs</code></pre>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:1rem">
+            <h3>Local wheel without PyPI</h3>
+            <pre class="code-block"><code>uv build
+uvx --from ./dist/psx_mcp_harness-1.0.0-py3-none-any.whl psx-mcp
+# or
+pip install ./dist/psx_mcp_harness-1.0.0-py3-none-any.whl</code></pre>
+            <p style="margin-top:0.6rem">
+              The package name <code>psx-mcp</code> is already used by another PyPI
+              project. Always install this project as <code>psx-mcp-harness</code>
+              (or use <code>--from</code> with a local wheel).
+            </p>
+          </div>
+
+          <div class="callout callout--clay">
+            <strong>Safety note.</strong> Keep <code>.env</code> and
+            <code>dashboard/.env.local</code> local. The dashboard proxy reads the
+            Gemini key and optional MCP token only on the server; the browser
+            transcript is in memory and is never written to storage.
+          </div>
+        </section>
+
+        <footer>
+          <p>
+            PSX MCP Harness v1.0.0 · user flows and AI test cases · generated
+            2026-12-04 from the repository’s committed code, docs, fixtures, and
+            release results.
+          </p>
+          <p>
+            Data sourced from the Pakistan Stock Exchange and the PSX Data Portal.
+            Delayed approximately five minutes. Not affiliated with, endorsed by, or
+            licensed by PSX. Not investment advice; data may be delayed and is
+            provided for informational purposes only.
+          </p>
+          <p>
+            Source: <a href="https://github.com/furqaniq/psx-mcp-harness">github.com/furqaniq/psx-mcp-harness</a>
+            · Release checklist: <code>docs/release.md</code> ·
+            Eval catalogue: <code>evals/prompts.yaml</code> ·
+            Results: <code>results/</code>
+          </p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var button = document.getElementById("theme-toggle");
+      var key = "psx-doc-theme";
+      if (!button) return;
+
+      function apply(theme) {
+        root.setAttribute("data-theme", theme);
+        button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        button.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      }
+
+      var saved = null;
+      try {
+        saved = localStorage.getItem(key);
+      } catch (error) {}
+      var prefersDark =
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+      apply(saved || (prefersDark ? "dark" : "light"));
+
+      button.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        try {
+          localStorage.setItem(key, next);
+        } catch (error) {}
+        apply(next);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -29,7 +29,8 @@ harness results and hosts the PSX Agent chat.
 [live suite](docs/live-suite.md) · [tool-use eval](docs/eval.md) ·
 [PSX Agent](docs/agent.md) · [dashboard E2E](docs/e2e.md) ·
 [packaging](docs/packaging.md) · [deployment](docs/deployment.md) ·
-[v1.0.0 changelog](CHANGELOG.md)
+[v1.0.0 changelog](CHANGELOG.md) ·
+[user flows &amp; AI test cases (HTML)](PSX-MCP-Harness-user-flows.html)
 
 ## Install and run
 
