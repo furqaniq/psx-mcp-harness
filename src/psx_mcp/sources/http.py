@@ -45,7 +45,7 @@ import httpx
 
 from psx_mcp.errors import ErrorKind, QuoteSourceError
 
-USER_AGENT = "psx-mcp/0.1 (+https://github.com/furqaniq/psx-mcp-harness)"
+USER_AGENT = "psx-mcp/1.0 (+https://github.com/furqaniq/psx-mcp-harness)"
 
 MAX_ATTEMPTS_ENV = "PSX_MCP_HTTP_MAX_ATTEMPTS"
 MAX_TRANSPORT_RETRIES_ENV = "PSX_MCP_HTTP_MAX_TRANSPORT_RETRIES"

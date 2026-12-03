@@ -1,18 +1,35 @@
 # psx-mcp-harness
 
-An MCP server that exposes Pakistan Stock Exchange data to LLM clients over
-stdio or Streamable HTTP. The current v0.1 slice ships five tools — `get_quote(symbol)`,
-`search_symbol(query)`, `list_sectors()`, `get_sector_performance(sector)`, and
-`get_company_financials(symbol)` — with typed domain contracts, source metadata,
-freshness disclosure, machine-readable errors, a short-TTL cache, and polite
-HTTP access that honors `robots.txt` and backs off on rate limits.
+`psx-mcp-harness` v1.0 is an MCP server that exposes Pakistan Stock Exchange
+data to LLM clients over stdio or Streamable HTTP. It ships five tools —
+`get_quote(symbol)`, `search_symbol(query)`, `list_sectors()`,
+`get_sector_performance(sector)`, and `get_company_financials(symbol)` — with
+typed domain contracts, source metadata, freshness disclosure,
+machine-readable errors, a short-TTL cache with stale-serve and per-key request
+coalescing, and polite HTTP access that honors `robots.txt` and backs off on
+rate limits.
+
+It is surrounded by four independent verification surfaces: a fixture-backed
+reliability suite, a scheduled live suite, a Gemini tool-use eval, and a
+Playwright dashboard E2E suite. The Next.js dashboard renders committed
+harness results and hosts the PSX Agent chat.
 
 > Not investment advice. Data may be delayed and is provided for informational
 > purposes only.
 
 > Data sourced from the Pakistan Stock Exchange (PSX) and the PSX Data Portal.
 > Delayed approximately 5 minutes. Not affiliated with, endorsed by, or licensed
-> by PSX. See the [source, attribution, and quota policy](docs/source-policy.md).
+> by PSX. The maintainer accepted the scraping risk for this public portfolio
+> project; see the [source, attribution, and quota policy](docs/source-policy.md).
+
+**Project docs:** [architecture](docs/architecture.md) ·
+[roadmap and milestones](docs/roadmap.md) ·
+[release checklist](docs/release.md) ·
+[source policy](docs/source-policy.md) ·
+[live suite](docs/live-suite.md) · [tool-use eval](docs/eval.md) ·
+[PSX Agent](docs/agent.md) · [dashboard E2E](docs/e2e.md) ·
+[packaging](docs/packaging.md) · [deployment](docs/deployment.md) ·
+[v1.0.0 changelog](CHANGELOG.md)
 
 ## Install and run
 
@@ -23,11 +40,15 @@ console scripts are `psx-mcp` and `psx-mcp-harness`.
 > project. Use `psx-mcp-harness`; `uvx psx-mcp-harness` launches this server via
 > its matching console script.
 
-Once the package is published:
+The v1.0 artifacts build and verify locally, but the PyPI project
+`psx-mcp-harness` does not exist yet (its JSON API returns 404) and no trusted
+publisher/environment has been configured. Until the release owner
+creates that project and runs the publish workflow, use a locally built wheel.
+Once published, the pinned v1.0 install is:
 
 ```bash
 uvx psx-mcp-harness
-uvx psx-mcp-harness==0.1.0
+uvx psx-mcp-harness==1.0.0
 ```
 
 The `psx-mcp` console script is an alias for the same server:
@@ -170,7 +191,9 @@ uv sync
 | Smoke-test a Streamable HTTP endpoint | `uv run python scripts/smoke_http.py http://127.0.0.1:8000` |
 | Verify production image contents | `uv run python scripts/verify_image.py psx-mcp:local` |
 | Run the offline test suite | `uv run pytest` |
+| Run the concurrency/cache hardening suite | `uv run pytest tests/test_hardening.py` |
 | Run the fixture reliability suite | `uv run pytest -m reliability` |
+| Run the offline release checks | `uv run python scripts/release_check.py` (add `--skip-e2e` to skip Playwright explicitly) |
 | Record reliability results | `uv run pytest -m reliability --reliability-results results/reliability/history.json` |
 | Run the live suite | `uv run pytest -m live` |
 | Record live results | `uv run pytest -m live --live-results results/live/history.json` |
@@ -621,7 +644,7 @@ including a 4xx allow result:
   budget, then refuses to scrape with `robots_denied` rather than assuming
   permission.
 
-All requests send the identifying `psx-mcp/0.1` user agent.
+All requests send the identifying `psx-mcp/1.0` user agent.
 
 ## Data source
 
@@ -739,10 +762,12 @@ uv run psx-eval --results results/eval/history.json
 ```
 
 The request budget defaults to 10 (`PSX_GEMINI_MAX_REQUESTS_PER_RUN`) and the
-runner refuses to start above it. `.github/workflows/eval.yml` runs once per day
-and skips cleanly when the `GEMINI_API_KEY` secret is absent. See
-[`docs/eval.md`](docs/eval.md) for the prompt set, scoring rules, results schema,
-and the AI Studio quota caveat.
+runner refuses to start above it. The v1.0 release run measured **9/10 (90%)**,
+meeting the 0.9 gate; the `quote.mcb` wrong-tool selection remains visible in
+the history. `.github/workflows/eval.yml` runs once per day and skips cleanly
+when the `GEMINI_API_KEY` secret is absent. See [`docs/eval.md`](docs/eval.md)
+for the prompt set, scoring rules, results schema, and the AI Studio quota
+caveat.
 
 ### Live suite
 
@@ -760,10 +785,64 @@ from the default run, and never runs on pull requests. It checks:
   sum to 100% ± 0.5, and each sector's weighted change must stay within ±15%
   with no fabricated index level.
 
-A full run is about 107 sequential requests and took 2 m 58 s on 2026-12-02.
-Results go to a separate `results/live/history.json` (schema v1, 50-run cap,
-`"harness": "live"`), so live and fixture pass rates are never mixed.
+A full run is about 107 sequential requests. The v1.0 release run on
+2026-12-03 covered **100/100** KSE-100 symbols (100.0%) in 2 m 58 s with
+cross-source drift 10/10. Results go to a separate `results/live/history.json`
+(schema v1, 50-run cap, `"harness": "live"`), so live and fixture pass rates are
+never mixed.
 `.github/workflows/live.yml` runs weekdays after the session and on manual
 dispatch, with a 45-minute timeout; failures stay in the live workflow and do
 not take down unit CI. See [`docs/live-suite.md`](docs/live-suite.md) for the
 tolerances, environment variables, and request budget.
+
+## Known limitations
+
+- **Scraped, unofficial, and delayed data.** There is no official PSX public
+  API and no data license. Quotes come from the server-rendered PSX Data Portal
+  company page and are delayed by about 5 minutes. Responses can break when PSX
+  changes markup. PSX's legal notice prohibits unlicensed dissemination and
+  commercial use; the maintainer accepted that risk for this public portfolio
+  project. Read [`docs/source-policy.md`](docs/source-policy.md) before relying
+  on or redeploying the data.
+- **PDF financials are the most fragile surface.** Filing enrichment is opt-in,
+  covers only `OGDC`, parses text-based PDFs only (no OCR), reads the first
+  matching statement anchors, and can roll TTM EPS forward only for a Q1
+  report. The structured company page remains primary and a bad filing never
+  fails the tool.
+- **Free-tier hosting is a demo, not an SLA.** Render's free tier sleeps after
+  15 minutes without traffic and takes about a minute to wake, so the first
+  request after idle can time out. There is no uptime or latency guarantee.
+- **The public agent has no authentication or per-user rate limiting yet.** The
+  hosted `/api/agent` route relies on Gemini quota and the MCP host's limits.
+  Add auth or a gateway before exposing it beyond a portfolio demo.
+- **Several release gates are external.** The PyPI project
+  `psx-mcp-harness` currently returns 404 from its JSON API, no trusted
+  publisher/environment is configured, and no Render/Vercel credentials are
+  available in this repository. The live suite and Gemini eval need real credentials. These are
+  release-owner actions, not code failures; see
+  [`docs/release.md`](docs/release.md).
+- **Coverage is bounded by the committed KSE-100 snapshot.** `search_symbol`
+  and the sector map read `src/psx_mcp/data/kse100.json`; symbols outside the
+  snapshot are not resolvable until it is refreshed. The live suite's coverage
+  gate is 95%, with full-coverage exceptions reported per run.
+
+## Milestones
+
+The project was delivered incrementally from v0.1 (quote + search + fixture
+suite) through v0.2 (sectors + live checks), v0.3 (financials + eval), v0.4
+(packaging + Docker + HTTP), v0.5 (dashboard + PSX Agent), and v0.6 (Playwright
+E2E), to v1.0 (hardened caching, full coverage target, finalized install and
+release docs). [`docs/roadmap.md`](docs/roadmap.md) records the scope and
+evidence for each milestone, plus the deferred stretch tools
+(`get_historical_prices`, `get_index_summary`, `get_announcements`).
+
+## Release
+
+v1.0.0 is the current release version across the Python package, `uv.lock`, the
+dashboard, and the agent client identity. [`docs/release.md`](docs/release.md)
+holds the repeatable checklist, the exact offline commands and their results,
+and the external PyPI/Render/Vercel/live/eval gates. The `v1.0.0` tag and GitHub
+release are created only after the checklist is green and the maintainer
+approves the release action; this repository does not claim a hosted deployment
+or a PyPI publication that has not happened. See
+[`CHANGELOG.md`](CHANGELOG.md) for the v1.0.0 summary.

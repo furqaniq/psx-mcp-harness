@@ -195,7 +195,7 @@ From an installed package (the eval extra supplies `google-genai` and `pyyaml`):
 ```bash
 uvx --from 'psx-mcp-harness[eval]' psx-eval
 # or, for a local wheel:
-uvx --from '/absolute/path/to/psx_mcp_harness-0.1.0-py3-none-any.whl[eval]' psx-eval
+uvx --from '/absolute/path/to/psx_mcp_harness-1.0.0-py3-none-any.whl[eval]' psx-eval
 ```
 
 The installed wheel ships a byte-identical copy of `evals/prompts.yaml` at

@@ -1,6 +1,6 @@
 [project]
 name = "psx-mcp-harness"
-version = "0.1.0"
+version = "1.0.0"
 description = "MCP server exposing Pakistan Stock Exchange quotes and symbol search with typed errors and source metadata"
 readme = "README.md"
 authors = [

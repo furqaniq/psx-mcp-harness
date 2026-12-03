@@ -48,7 +48,7 @@ export async function connectAgentMcp(
     },
   });
   const client = new Client(
-    { name: "psx-agent-dashboard", version: "0.1.0" },
+    { name: "psx-agent-dashboard", version: "1.0.0" },
     { capabilities: {} },
   );
 

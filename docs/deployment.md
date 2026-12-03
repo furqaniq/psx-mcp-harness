@@ -160,7 +160,7 @@ PSX.
   "status": "ok",
   "ready": true,
   "name": "psx-mcp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "transport": "http"
 }
 ```
@@ -189,4 +189,8 @@ cold start and Render's health check.
 > by PSX. Not investment advice.
 
 See [`source-policy.md`](source-policy.md) for the accepted-risk decision,
-attribution requirements, and rate limits.
+attribution requirements, and rate limits. The release checklist and the
+external Render/Vercel credential gate are recorded in
+[`release.md`](release.md); this repository does not perform a hosted
+deployment. The end-to-end module and data-flow view is in
+[`architecture.md`](architecture.md).

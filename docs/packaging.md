@@ -60,7 +60,7 @@ offline tools: `list_sectors` (packaged taxonomy) and `search_symbol("OGDC")`
 The optional eval harness needs its extra:
 
 ```bash
-uv pip install --python /tmp/psx-smoke/bin/python "dist/psx_mcp_harness-0.1.0-py3-none-any.whl[eval]"
+uv pip install --python /tmp/psx-smoke/bin/python "dist/psx_mcp_harness-1.0.0-py3-none-any.whl[eval]"
 ```
 
 The `eval` extra is required because `google-genai` and `pyyaml` are not runtime
@@ -73,7 +73,7 @@ Once the project is published:
 
 ```bash
 uvx psx-mcp-harness
-uvx psx-mcp-harness==0.1.0
+uvx psx-mcp-harness==1.0.0
 ```
 
 `uvx` runs the console script whose name matches the distribution, so this
@@ -125,9 +125,16 @@ Sample configuration for a local wheel:
 3. Run the verification commands above and the full offline suite.
 4. Commit the version bump and the regenerated `uv.lock`.
 5. Tag the commit `vX.Y.Z`, matching `project.version` exactly (for example
-   version `0.1.0` gets tag `v0.1.0`).
+   version `1.0.0` gets tag `v1.0.0`).
 6. Push the tag. `.github/workflows/publish.yml` builds and validates the
    artifacts, and publishes them with PyPI trusted publishing.
+
+The full v1.0 checklist, including the clean-venv smoke test and the external
+PyPI blocker, is in [`release.md`](release.md). As of 2026-12-03 the PyPI
+JSON API for `psx-mcp-harness` returns 404 and no trusted publisher/environment
+exists, so a `v1.0.0` tag would currently fail at the publish step. Do not tag
+until the release owner has created the project and configured the
+`pypi` environment.
 
 The workflow also has a manual `workflow_dispatch` path with a boolean
 `publish` input. Dispatching with `publish` unset or false only builds and
