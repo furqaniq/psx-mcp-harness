@@ -105,10 +105,34 @@ Render dashboard. See [docs/deployment.md](docs/deployment.md) for environment
 variables, uvicorn-without-Docker, deploy steps, and the public-endpoint
 caveats.
 
+## Dashboard
+
+A standalone Next.js status page in `dashboard/` renders the committed
+reliability and eval histories. It reads
+`results/reliability/history.json` and `results/eval/history.json` at build
+time; there is no database and no secret-bearing request from the browser.
+
+```bash
+npm --prefix dashboard install
+npm --prefix dashboard run dev
+```
+
+Open <http://localhost:3000>. For a production build:
+
+```bash
+npm --prefix dashboard run build
+npm --prefix dashboard run start
+```
+
+[`dashboard/README.md`](dashboard/README.md) covers results path resolution
+(`DASHBOARD_RESULTS_DIR`), empty states, tests, the no-secrets scan, and Vercel
+notes.
+
 ## Requirements
 
 - Python 3.12+
 - [`uv`](https://docs.astral.sh/uv/)
+- Node.js 22.12+ (dashboard only)
 
 ## Setup
 
@@ -134,6 +158,10 @@ uv sync
 | Run the live suite | `uv run pytest -m live` |
 | Record live results | `uv run pytest -m live --live-results results/live/history.json` |
 | Run the tool-use eval | `uv run psx-eval --results results/eval/history.json` |
+| Run the dashboard in development | `npm --prefix dashboard install && npm --prefix dashboard run dev` |
+| Build the dashboard | `npm --prefix dashboard run build` |
+| Test the dashboard | `npm --prefix dashboard test` |
+| Smoke-test the built dashboard | `cd dashboard && node scripts/smoke-dashboard.mjs` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |

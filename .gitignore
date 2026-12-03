@@ -15,6 +15,7 @@ htmlcov/
 node_modules/
 .next/
 out/
+*.tsbuildinfo
 playwright-report/
 test-results/
 
@@ -29,3 +30,6 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+
+# Playwright CLI artifacts
+.playwright-cli/

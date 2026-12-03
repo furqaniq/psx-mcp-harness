@@ -152,3 +152,44 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f psx-mcp-ci || true
+
+  dashboard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Test
+        working-directory: dashboard
+        run: npm test
+
+      - name: Check for secret identifiers
+        working-directory: dashboard
+        run: npm run check:no-secrets
+
+      - name: Type-check
+        working-directory: dashboard
+        run: npm run typecheck
+
+      - name: Build
+        working-directory: dashboard
+        run: npm run build
+
+      - name: Smoke-test the built dashboard
+        working-directory: dashboard
+        run: node scripts/smoke-dashboard.mjs
