@@ -107,17 +107,29 @@ caveats.
 
 ## Dashboard
 
-A standalone Next.js status page in `dashboard/` renders the committed
-reliability and eval histories. It reads
+A standalone Next.js app in `dashboard/` has two views. The status page (`/`)
+renders the committed reliability and eval histories; it reads
 `results/reliability/history.json` and `results/eval/history.json` at build
-time; there is no database and no secret-bearing request from the browser.
+time. The PSX Agent (`/agent`) is a multi-turn chat that shows each tool call
+before its validated answer; the browser posts to the server-side
+`/api/agent` route, which proxies Gemini and MCP and keeps both credentials out
+of the client. There is no database and no persistent chat history.
 
 ```bash
 npm --prefix dashboard install
 npm --prefix dashboard run dev
 ```
 
-Open <http://localhost:3000>. For a production build:
+Open <http://localhost:3000>. For the agent, start the MCP server over HTTP and
+configure the dashboard:
+
+```bash
+PSX_MCP_TRANSPORT=http PSX_MCP_PORT=8000 uv run psx-mcp
+cp dashboard/.env.example dashboard/.env.local   # fill in GEMINI_API_KEY
+PSX_MCP_URL=http://127.0.0.1:8000/mcp npm --prefix dashboard run dev
+```
+
+For a production build:
 
 ```bash
 npm --prefix dashboard run build
@@ -126,7 +138,9 @@ npm --prefix dashboard run start
 
 [`dashboard/README.md`](dashboard/README.md) covers results path resolution
 (`DASHBOARD_RESULTS_DIR`), empty states, tests, the no-secrets scan, and Vercel
-notes.
+notes. [`docs/agent.md`](docs/agent.md) covers the agent architecture,
+environment variables, request/response/error contract, security posture and
+known limitations.
 
 ## Requirements
 
@@ -161,6 +175,9 @@ uv sync
 | Run the dashboard in development | `npm --prefix dashboard install && npm --prefix dashboard run dev` |
 | Build the dashboard | `npm --prefix dashboard run build` |
 | Test the dashboard | `npm --prefix dashboard test` |
+| Type-check the dashboard | `npm --prefix dashboard run typecheck` |
+| Scan the dashboard and built bundles for secrets | `npm --prefix dashboard run check:no-secrets` |
+| Run the dashboard with the PSX Agent | `PSX_MCP_URL=http://127.0.0.1:8000/mcp npm --prefix dashboard run dev` |
 | Smoke-test the built dashboard | `cd dashboard && node scripts/smoke-dashboard.mjs` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |

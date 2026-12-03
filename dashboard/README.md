@@ -1,8 +1,10 @@
-# PSX MCP status dashboard
+# PSX MCP dashboard
 
-A standalone Next.js 16 app that renders the committed reliability and
-tool-use eval histories. It is a server-rendered status page: no database, no
-client-side data fetching, and no secret-bearing calls.
+A standalone Next.js 16 app with two views: a server-rendered status page that
+reads the committed reliability and tool-use eval histories, and the PSX Agent
+conversation view backed by a server-side route that proxies Gemini and MCP
+calls. There is no database, and no secret-bearing request is made from the
+browser.
 
 ## Requirements
 
@@ -22,13 +24,56 @@ root).
 | Serve the production build | `npm run start` |
 | Run the unit tests | `npm test` |
 | Type-check | `npm run typecheck` |
-| Scan source for secret identifiers | `npm run check:no-secrets` |
+| Scan source and built bundles for secret identifiers | `npm run check:no-secrets` |
 | Smoke-test a built server | `node scripts/smoke-dashboard.mjs` |
 
-`npm run dev` serves <http://localhost:3000>. The smoke script picks a free port
-unless `DASHBOARD_PORT` is set, starts `next start`, asserts the page returns 200
-with the two harness headings and a pass count or empty state, then stops the
-server.
+`npm run dev` serves <http://localhost:3000>. The status page is `/`; the PSX
+Agent is `/agent`. The smoke script picks a free port unless `DASHBOARD_PORT` is
+set, starts `next start`, asserts both pages return 200 (the status headings and
+a pass count or empty state, plus the agent empty state), then stops the server.
+
+## PSX Agent
+
+`/agent` is a single-window, multi-turn chat. A submitted question appends a
+user turn and a pending indicator, then resolves to a tool-call trace (name,
+JSON arguments, latency, cache state), one or more validated-data slips
+(human-readable rows, source, as-of, disclaimer) and finally the answer.
+Earlier turns remain visible; Clear returns to the empty state without a page
+reload. Failed calls render as an assistant turn with a typed reason.
+
+Transcript state lives only in React for the current page session: no
+`localStorage`, `sessionStorage`, cookie, database or server session. Reloading
+starts fresh.
+
+The browser posts `{ question, history }` to `POST /api/agent` (Node runtime,
+`no-store`). That route validates the request, connects to the MCP endpoint,
+runs at most three Gemini tool rounds, and returns either a typed success body
+or a typed failure body. The Gemini key and MCP token stay in
+`lib/agent-config.ts`, which starts with `import "server-only"`.
+
+Environment variables (see `.env.example`):
+
+| Variable | Required | Default |
+|---|---|---|
+| `GEMINI_API_KEY` | yes | — |
+| `PSX_MCP_URL` | yes | — (full endpoint, e.g. `http://127.0.0.1:8000/mcp`) |
+| `PSX_MCP_AUTH_TOKEN` | no | — |
+| `PSX_AGENT_MODEL` | no | `gemini-3.5-flash-lite` |
+| `PSX_AGENT_TIMEOUT_MS` | no | `45000` |
+
+Local run:
+
+```bash
+# terminal 1
+PSX_MCP_TRANSPORT=http PSX_MCP_PORT=8000 uv run psx-mcp
+
+# terminal 2
+cp .env.example .env.local   # fill in GEMINI_API_KEY
+PSX_MCP_URL=http://127.0.0.1:8000/mcp npm run dev
+```
+
+See [`../docs/agent.md`](../docs/agent.md) for the full request/response contract,
+error kinds, security notes, Vercel configuration and limitations.
 
 ## Where results come from
 
@@ -75,21 +120,34 @@ in the latest runs make it `degraded`.
 
 ## No secrets
 
-The app reads local JSON at build time and ships static HTML. It has no API
-routes, no environment secrets, and no `NEXT_PUBLIC_*` variables. The only
-environment variable it understands is `DASHBOARD_RESULTS_DIR`, which changes
-where the build reads files from and is not exposed to the browser.
-`npm run check:no-secrets` scans `app/`, `components/`, and `lib/` for
-`NEXT_PUBLIC_`, `GEMINI_API_KEY`, `API_KEY`, `SECRET`, and `TOKEN`.
+The status view reads local JSON at build time and ships static HTML. The agent
+view's `/api/agent` route is the only dynamic surface; it reads `GEMINI_API_KEY`
+and `PSX_MCP_AUTH_TOKEN` only inside `lib/agent-config.ts`, which starts with
+`import "server-only"`, and uses them only in server modules. Neither value is
+returned to the browser, logged, or referenced by a Client Component, and the
+route redacts both from error messages.
+
+`npm run check:no-secrets` scans `app/`, `components/` and `lib/` for
+`NEXT_PUBLIC_`, `GEMINI_API_KEY`, `PSX_MCP_AUTH_TOKEN`, `API_KEY`, `SECRET` and
+`TOKEN`. Explicit server-only modules may name their own environment keys; the
+Next.js build rejects those modules in a Client Component. After `npm run build`
+the script also scans `.next/static` for env names, Google API key literals and
+private-key blocks. It prints file names and pattern names, never values.
 
 ## Deployment
 
-The app is designed for a free-tier static/Next host such as Vercel, but no
-deployment is performed by this repository's CI. A Vercel project should set:
+The app is designed for a free-tier Next host such as Vercel, but no deployment
+is performed by this repository's CI. A Vercel project should set:
 
 - **Root directory:** `dashboard`
 - **Build command:** `npm run build`
 - **Install command:** `npm ci`
+
+Add `GEMINI_API_KEY`, a public `PSX_MCP_URL` (full `/mcp` endpoint), and
+optionally `PSX_MCP_AUTH_TOKEN`, `PSX_AGENT_MODEL` and `PSX_AGENT_TIMEOUT_MS` as
+server-side environment variables. Do not use a `NEXT_PUBLIC_` variant. The MCP
+URL must be reachable from the host (a laptop's `127.0.0.1` is not). The agent
+route uses the Node runtime and is dynamic.
 
 The results must be in the build context. When the repository root is available
 to the build, the default `../results` lookup works. If the host uploads only
@@ -103,10 +161,13 @@ npm run build
 
 ## Layout
 
-- `app/` — App Router layout, status page, global styles, icon, and theme boot
-  script (applies the saved or system theme before paint).
-- `components/` — server-rendered dashboard sections, trend bars, case tables,
-  and the small client-side theme toggle.
+- `app/` — App Router layout, status page (`/`), agent page (`/agent`),
+  `POST /api/agent`, global styles, icon, and theme boot script.
+- `components/` — shared shell/sidebar, server-rendered status sections, the
+  theme toggle, the client-side agent chat and its server-renderable view.
 - `lib/results.ts` — results path resolution, schema validation, normalization,
   and formatting helpers.
-- `scripts/` — production smoke test and the no-secrets scan.
+- `lib/agent-*.ts` — agent contract, chat reducer, payload summaries, model/tool
+  loop, server-only config, MCP/Gemini adapters, runner and route validation.
+- `scripts/` — production status smoke test and the no-secrets scan.
+- `.env.example` — empty server-only placeholders for the agent route.

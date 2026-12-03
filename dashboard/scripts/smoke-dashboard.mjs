@@ -68,7 +68,8 @@ async function waitForPage(url, child, getLogs, getSpawnError) {
 }
 
 const port = await resolvePort();
-const url = `http://127.0.0.1:${port}/`;
+const baseUrl = `http://127.0.0.1:${port}`;
+const url = `${baseUrl}/`;
 const child = spawn(process.execPath, [nextBin, "start", "-p", String(port)], {
   cwd: dashboardDir,
   env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
@@ -110,6 +111,22 @@ try {
     hasPassCount || hasEmptyState,
   ]);
 
+  const agentResponse = await waitForPage(
+    `${baseUrl}/agent`,
+    child,
+    () => output,
+    () => spawnError,
+  );
+  const agentBody = await agentResponse.text();
+  const agentText = agentBody
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, " ");
+  checks.push([
+    "the agent empty state",
+    agentText.includes("Ask the market.") &&
+      agentText.includes("Ask about a price"),
+  ]);
+
   const failed = checks.filter(([, passed]) => !passed).map(([label]) => label);
   if (failed.length > 0) {
     throw new Error(
@@ -117,7 +134,9 @@ try {
     );
   }
 
-  console.log(`dashboard smoke passed: ${url} (HTTP 200)`);
+  console.log(
+    `dashboard smoke passed: ${url} and ${baseUrl}/agent (HTTP 200)`,
+  );
 } finally {
   if (child.exitCode === null && !spawnError) {
     child.kill("SIGTERM");

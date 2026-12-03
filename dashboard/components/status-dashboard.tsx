@@ -1,7 +1,7 @@
 import type { OverallStatus, ResultsView } from "../lib/results";
 import { formatCount, formatTimestamp, latestRun, overallStatus } from "../lib/results";
+import { AppShell } from "./app-shell";
 import { EvalSection, ReliabilitySection } from "./harness-sections";
-import { ThemeToggle } from "./theme-toggle";
 
 const REPOSITORY_URL = "https://github.com/furqaniq/psx-mcp-harness";
 
@@ -36,95 +36,17 @@ export function StatusDashboard({ view }: { view: ResultsView }) {
   const totalRuns = view.reliability.runs.length + view.eval.runs.length;
 
   return (
-    <>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <div className="app">
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="mark" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#f2ede3"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="3.5,17 9,11 13,14 20.5,6" />
-                <circle cx="20.5" cy="6" r="1.4" fill="#f2ede3" stroke="none" />
-              </svg>
-            </span>
-            <span className="brand__text">
-              <strong>PSX MCP Harness</strong>
-              <span>market data, observed</span>
-            </span>
-          </div>
-
-          <nav className="nav" aria-label="Primary">
-            <a href="/" aria-current="page">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-              >
-                <rect x="3.5" y="3.5" width="7" height="7" rx="1" />
-                <rect x="13.5" y="3.5" width="7" height="7" rx="1" />
-                <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
-                <rect x="13.5" y="13.5" width="7" height="7" rx="1" />
-              </svg>
-              <span>Status</span>
-            </a>
-            <span className="nav__soon" aria-disabled="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4.5" width="18" height="15" rx="2" />
-                <path d="M7 9.5l3 2.5-3 2.5M12.5 15h4" />
-              </svg>
-              <span>PSX Agent</span>
-              <em>coming next</em>
-            </span>
-          </nav>
-
-          <div className="side-foot">
-            <div className="status-row">
-              <span className={`dot dot--${dotTone(status)}`} aria-hidden="true" />
-              <span>{statusCopy(status)}</span>
-            </div>
-            <div className="side-meta">results/ · committed JSON</div>
-            <a className="side-link" href={REPOSITORY_URL}>
-              Repository
-            </a>
-          </div>
-        </aside>
-
-        <div className="main">
-          <header className="topbar">
-            <div className="topbar__title">
-              <span>PSX MCP Harness</span>
-              <span className="crumb-sep">/</span>
-              <span className="here">Status</span>
-            </div>
-            <div className="topbar__meta">
-              <span className="mono muted">
-                {formatCount(totalRuns)} runs in history
-              </span>
-              <ThemeToggle />
-            </div>
-          </header>
-
-          <main className="content" id="main">
-            <section className="masthead">
+    <AppShell
+      active="status"
+      topbarMeta={
+        <span className="mono muted">
+          {formatCount(totalRuns)} runs in history
+        </span>
+      }
+      sideStatus={{ tone: dotTone(status), label: statusCopy(status) }}
+      sideMeta="results/ · committed JSON"
+    >
+      <section className="masthead">
               <h1>How we know it works.</h1>
               <p className="lead">
                 Two independent harnesses cover two different failure classes: a
@@ -203,10 +125,7 @@ export function StatusDashboard({ view }: { view: ResultsView }) {
                 </a>
                 .
               </p>
-            </footer>
-          </main>
-        </div>
-      </div>
-    </>
+      </footer>
+    </AppShell>
   );
 }

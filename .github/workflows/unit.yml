@@ -178,10 +178,6 @@ jobs:
         working-directory: dashboard
         run: npm test
 
-      - name: Check for secret identifiers
-        working-directory: dashboard
-        run: npm run check:no-secrets
-
       - name: Type-check
         working-directory: dashboard
         run: npm run typecheck
@@ -189,6 +185,10 @@ jobs:
       - name: Build
         working-directory: dashboard
         run: npm run build
+
+      - name: Check source and built bundles for secrets
+        working-directory: dashboard
+        run: npm run check:no-secrets
 
       - name: Smoke-test the built dashboard
         working-directory: dashboard
