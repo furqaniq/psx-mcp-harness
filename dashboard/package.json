@@ -12,6 +12,9 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "test:e2e": "node scripts/prepare-e2e.mjs && playwright test",
+    "test:e2e:ui": "node scripts/prepare-e2e.mjs && playwright test --ui",
+    "prepare:e2e": "node scripts/prepare-e2e.mjs",
     "typecheck": "tsc --noEmit",
     "check:no-secrets": "node scripts/check-no-secrets.mjs",
     "smoke": "node scripts/smoke-dashboard.mjs"
@@ -24,6 +27,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

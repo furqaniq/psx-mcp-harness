@@ -140,7 +140,10 @@ npm --prefix dashboard run start
 (`DASHBOARD_RESULTS_DIR`), empty states, tests, the no-secrets scan, and Vercel
 notes. [`docs/agent.md`](docs/agent.md) covers the agent architecture,
 environment variables, request/response/error contract, security posture and
-known limitations.
+known limitations. [`docs/e2e.md`](docs/e2e.md) covers the Playwright suite: the
+two temp production builds, ports, mocked agent contract, no-secrets network
+assertion, CI workflow, and limitations. Run it with
+`npm --prefix dashboard run test:e2e`.
 
 ## Requirements
 
@@ -179,6 +182,7 @@ uv sync
 | Scan the dashboard and built bundles for secrets | `npm --prefix dashboard run check:no-secrets` |
 | Run the dashboard with the PSX Agent | `PSX_MCP_URL=http://127.0.0.1:8000/mcp npm --prefix dashboard run dev` |
 | Smoke-test the built dashboard | `cd dashboard && node scripts/smoke-dashboard.mjs` |
+| Run the dashboard Playwright E2E suite | `npm --prefix dashboard run test:e2e` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |

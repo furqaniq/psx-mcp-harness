@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "harness": "eval",
+  "updated_at": "2026-12-02T18:21:41.771301Z",
+  "runs": [
+    {
+      "schema_version": 1,
+      "harness": "eval",
+      "run_id": "run-20261202T182141Z-31e25e",
+      "started_at": "2026-12-02T18:19:51.964976Z",
+      "finished_at": "2026-12-02T18:21:41.771301Z",
+      "duration_ms": 109806,
+      "model": "gemini-3.5-flash-lite",
+      "request_budget": 10,
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "0.1.0",
+        "git_sha": "1e4301b",
+        "git_dirty": true,
+        "ci": false
+      },
+      "summary": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "pass_rate": 0.9,
+        "failure_kinds": {
+          "wrong_tool": 1,
+          "missing_arg": 1,
+          "mismatched_value": 0,
+          "unexpected_arg": 1,
+          "model_error": 0
+        }
+      },
+      "prompts": [
+        {
+          "id": "quote.ogdc",
+          "tool": "get_quote",
+          "prompt": "What is the latest share price of OGDC?",
+          "expected_tool": "get_quote",
+          "actual_tool": "get_quote",
+          "expected_args": {
+            "symbol": "OGDC"
+          },
+          "actual_args": {
+            "symbol": "OGDC"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 2171
+        },
+        {
+          "id": "quote.hbl",
+          "tool": "get_quote",
+          "prompt": "Give me the current quote for HBL.",
+          "expected_tool": "get_quote",
+          "actual_tool": "get_quote",
+          "expected_args": {
+            "symbol": "HBL"
+          },
+          "actual_args": {
+            "symbol": "HBL"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 12065
+        },
+        {
+          "id": "search.company_name",
+          "tool": "search_symbol",
+          "prompt": "Which KSE-100 ticker corresponds to Meezan Bank?",
+          "expected_tool": "search_symbol",
+          "actual_tool": "search_symbol",
+          "expected_args": {
+            "query": "Meezan Bank"
+          },
+          "actual_args": {
+            "query": "Meezan Bank"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 11061
+        },
+        {
+          "id": "search.partial_ticker",
+          "tool": "search_symbol",
+          "prompt": "Which KSE-100 symbols have a ticker starting with HB?",
+          "expected_tool": "search_symbol",
+          "actual_tool": "search_symbol",
+          "expected_args": {
+            "query": "HB"
+          },
+          "actual_args": {
+            "query": "HB"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 11803
+        },
+        {
+          "id": "sector.fertilizer_canonical",
+          "tool": "get_sector_performance",
+          "prompt": "How is the FERTILIZER sector performing today?",
+          "expected_tool": "get_sector_performance",
+          "actual_tool": "get_sector_performance",
+          "expected_args": {
+            "sector": "FERTILIZER"
+          },
+          "actual_args": {
+            "sector": "FERTILIZER"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 12272
+        },
+        {
+          "id": "sector.food_alias",
+          "tool": "get_sector_performance",
+          "prompt": "How did the food and personal care products sector perform today?",
+          "expected_tool": "get_sector_performance",
+          "actual_tool": "get_sector_performance",
+          "expected_args": {
+            "sector": "FOOD & PERSONAL CARE PRODUCTS"
+          },
+          "actual_args": {
+            "sector": "Food & Personal Care Products"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 12053
+        },
+        {
+          "id": "sectors.list",
+          "tool": "list_sectors",
+          "prompt": "List the PSX sectors you support.",
+          "expected_tool": "list_sectors",
+          "actual_tool": "list_sectors",
+          "expected_args": {},
+          "actual_args": {},
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 11613
+        },
+        {
+          "id": "financials.ogdc",
+          "tool": "get_company_financials",
+          "prompt": "What are OGDC's latest EPS and P/E?",
+          "expected_tool": "get_company_financials",
+          "actual_tool": "get_company_financials",
+          "expected_args": {
+            "symbol": "OGDC"
+          },
+          "actual_args": {
+            "symbol": "OGDC"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 12022
+        },
+        {
+          "id": "financials.luck",
+          "tool": "get_company_financials",
+          "prompt": "Show me LUCK's market cap and other financial fundamentals.",
+          "expected_tool": "get_company_financials",
+          "actual_tool": "get_company_financials",
+          "expected_args": {
+            "symbol": "LUCK"
+          },
+          "actual_args": {
+            "symbol": "LUCK"
+          },
+          "status": "passed",
+          "failure_kinds": [],
+          "messages": [],
+          "duration_ms": 12559
+        },
+        {
+          "id": "quote.mcb",
+          "tool": "get_quote",
+          "prompt": "What is MCB's current share price?",
+          "expected_tool": "get_quote",
+          "actual_tool": "search_symbol",
+          "expected_args": {
+            "symbol": "MCB"
+          },
+          "actual_args": {
+            "query": "MCB"
+          },
+          "status": "failed",
+          "failure_kinds": [
+            "wrong_tool",
+            "missing_arg",
+            "unexpected_arg"
+          ],
+          "messages": [
+            "Expected tool 'get_quote', model called 'search_symbol'.",
+            "Missing expected argument 'symbol'.",
+            "Unexpected argument 'query'."
+          ],
+          "duration_ms": 12041
+        }
+      ]
+    }
+  ]
+}

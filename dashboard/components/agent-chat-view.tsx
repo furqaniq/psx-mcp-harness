@@ -99,6 +99,7 @@ export function AgentChatView({
             <div
               className="chat__log"
               ref={logRef}
+              role="log"
               aria-live="polite"
               aria-busy={pending}
               aria-label="Conversation transcript"
@@ -210,7 +211,7 @@ function Turn({
 }) {
   if (turn.role === "user") {
     return (
-      <div className="turn turn--user">
+      <div className="turn turn--user" role="group" aria-label="Your turn">
         <div className="bubble">{turn.content}</div>
       </div>
     );
@@ -218,8 +219,12 @@ function Turn({
 
   if (turn.status === "pending") {
     return (
-      <div className="turn turn--agent">
-        <div className="trace trace--pending">
+      <div className="turn turn--agent" role="group" aria-label="Agent turn">
+        <div
+          className="trace trace--pending"
+          role="status"
+          aria-label="Agent working"
+        >
           <span className="trace__badge">working</span>
           <span className="trace__call">resolving tool…</span>
           <span className="trace__status">…</span>
@@ -230,11 +235,11 @@ function Turn({
 
   if (turn.status === "failed") {
     return (
-      <div className="turn turn--agent">
+      <div className="turn turn--agent" role="group" aria-label="Agent turn">
         {turn.toolCalls.map((call, index) => (
           <Trace key={`${call.name}-${index}`} call={call} />
         ))}
-        <div className="error-slip" role="status">
+        <div className="error-slip" role="status" aria-label="Agent failure">
           <div className="error-slip__head">
             <span className="trace__badge">tool failed</span>
             <span className="error-slip__kind">{turn.error.kind}</span>
@@ -250,18 +255,25 @@ function Turn({
     (turn.results.length > 0 ? resultMeta(turn.results[turn.results.length - 1]) : null);
 
   return (
-    <div className="turn turn--agent">
+    <div className="turn turn--agent" role="group" aria-label="Agent turn">
       {turn.toolCalls.map((call, index) => (
         <Trace key={`${call.name}-${index}`} call={call} />
       ))}
       {turn.results.map((result, index) => (
-        <div className="result-block" key={`${result.tool}-${index}`}>
+        <div
+          className="result-block"
+          key={`${result.tool}-${index}`}
+          role="group"
+          aria-label="Validated data"
+        >
           <Slip result={result} />
           <Provenance meta={resultMeta(result)} />
         </div>
       ))}
       {meta && turn.results.length === 0 ? <Provenance meta={meta} /> : null}
-      <p className="chat__answer">{formatAnswer(turn.answer)}</p>
+      <div role="group" aria-label="Answer">
+        <p className="chat__answer">{formatAnswer(turn.answer)}</p>
+      </div>
     </div>
   );
 }
@@ -281,7 +293,11 @@ export function formatAnswer(answer: string): string {
 function Trace({ call }: { call: AgentToolCall }) {
   const failed = call.status === "failed";
   return (
-    <div className={`trace${failed ? " trace--failed" : ""}`}>
+    <div
+      className={`trace${failed ? " trace--failed" : ""}`}
+      role="group"
+      aria-label={failed ? "Failed tool call" : "Tool call"}
+    >
       <span className="trace__badge">{failed ? "tool failed" : "tool call"}</span>
       <span className="trace__call">
         <b>{call.name}</b>

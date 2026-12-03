@@ -98,6 +98,9 @@ describe("AgentChatView SSR", () => {
     expect(html).toContain("working");
     expect(html).toContain("resolving tool");
     expect(html).toContain("disabled");
+    expect(html).toContain('aria-label="Agent working"');
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-label="Agent turn"');
   });
 
   it("renders the tool trace, data slip, and provenance before the answer", () => {
@@ -117,6 +120,11 @@ describe("AgentChatView SSR", () => {
     expect(html).toContain("PSX Data Portal");
     expect(html).toContain("2026-11-24T00:00:00Z");
     expect(html).toContain("Not investment advice. Data may be delayed.");
+    expect(html).toContain('aria-label="Your turn"');
+    expect(html).toContain('aria-label="Agent turn"');
+    expect(html).toContain('aria-label="Tool call"');
+    expect(html).toContain('aria-label="Validated data"');
+    expect(html).toContain('aria-label="Answer"');
 
     const traceIndex = html.indexOf("get_company_financials");
     const slipIndex = html.indexOf("Habib Bank Limited (HBL)");
@@ -182,5 +190,7 @@ describe("AgentChatView SSR", () => {
     expect(html).toContain("unknown_symbol");
     expect(html).toContain("Unknown symbol NOPE.");
     expect(html).toContain("96 ms · miss");
+    expect(html).toContain('aria-label="Agent failure"');
+    expect(html).toContain('aria-label="Failed tool call"');
   });
 });

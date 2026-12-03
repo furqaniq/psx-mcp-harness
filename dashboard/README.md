@@ -26,11 +26,37 @@ root).
 | Type-check | `npm run typecheck` |
 | Scan source and built bundles for secret identifiers | `npm run check:no-secrets` |
 | Smoke-test a built server | `node scripts/smoke-dashboard.mjs` |
+| Build the two E2E servers | `npm run prepare:e2e` |
+| Run the Playwright E2E suite | `npm run test:e2e` |
+| Run Playwright in UI mode | `npm run test:e2e:ui` |
 
 `npm run dev` serves <http://localhost:3000>. The status page is `/`; the PSX
 Agent is `/agent`. The smoke script picks a free port unless `DASHBOARD_PORT` is
 set, starts `next start`, asserts both pages return 200 (the status headings and
 a pass count or empty state, plus the agent empty state), then stops the server.
+
+## E2E
+
+`npm run test:e2e` prepares two throwaway production builds in OS temp
+directories, starts them on ports 3100 (fixture-backed) and 3101
+(missing-results), and runs the Playwright specs headless in Chromium. The
+build copies symlink `node_modules`; the real dashboard tree and the tracked
+`next-env.d.ts`/`tsconfig.json` are never rewritten. Install Chromium once with
+`npx playwright install chromium` (add `--with-deps` on Linux CI).
+
+- `e2e/status.spec.ts` — frozen fixture counts, degraded status, prompt failure
+  detail.
+- `e2e/empty.spec.ts` — both empty states, unknown status, regeneration
+  commands.
+- `e2e/agent.spec.ts` — mocked `/api/agent`; user turn, pending status,
+  tool-call → validated-data → answer order, second turn, clear, typed failure.
+- `e2e/secrets.spec.ts` — all browser URLs/headers/bodies and a direct offline
+  proxy POST, asserting no placeholder credential, API-key literal, private key,
+  or `Authorization` header.
+
+Fixtures live in `e2e/fixtures/`; page objects in `e2e/pages/`. See
+[`../docs/e2e.md`](../docs/e2e.md) for the full contract, CI workflow, and
+limitations.
 
 ## PSX Agent
 
@@ -169,5 +195,10 @@ npm run build
   and formatting helpers.
 - `lib/agent-*.ts` — agent contract, chat reducer, payload summaries, model/tool
   loop, server-only config, MCP/Gemini adapters, runner and route validation.
-- `scripts/` — production status smoke test and the no-secrets scan.
+- `scripts/` — production status smoke test, no-secrets scan, and the E2E build
+  preparation.
+- `e2e/` — Playwright specs, frozen results fixtures, typed mocked agent
+  bodies, and page objects.
+- `playwright.config.ts` — the `main`/`empty` Chromium projects and their
+  `next start` servers.
 - `.env.example` — empty server-only placeholders for the agent route.
