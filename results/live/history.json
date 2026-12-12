@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "live",
-  "updated_at": "2026-12-11T03:43:35.501727Z",
+  "updated_at": "2026-12-12T03:35:18.153220Z",
   "runs": [
     {
       "schema_version": 1,
@@ -472,6 +472,64 @@
             "message": "self = <psx_mcp.sources.kse100.KSE100Source object at 0x759e9bbdfa10>\n\n    async def get_kse100_snapshot(self) -> KSE100Snapshot:\n        response = await self._http.get(KSE100_URL)\n    \n        if response.status_code == 404:\n            raise QuoteSourceError(\n                ErrorKind.SOURCE_UNAVAILABLE,\n                \"The PSX KSE-100 constituents page was not found; no sector data was fabricated.\",\n            )\n    \n        try:\n            response.raise_for_status()\n        except httpx.HTTPError as exc:\n            raise QuoteSourceError(\n                ErrorKind.SOURCE_UNAVAILABLE,\n                \"PSX Data Portal is unavailable; no sector data was fabricated.\",\n            ) from exc\n    \n        try:\n>           return parse_kse100_snapshot(response.text)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nsrc/psx_mcp/sources/kse100.py:80: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nsrc/psx_mcp/sources/kse100.py:108: in parse_kse100_snapshot\n    constituents.append(_constituent(cells))\n                        ^^^^^^^^^^^^^^^^^^^\nsrc/psx_mcp/sources/kse100.py:131: in _constituent\n    index_points=_number(cells[7]),\n                 ^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\ncell = <td class=\"right change__text--noc\" data-order=\"null\">0.00</td>\n\n    def _number(cell: Tag) -> float:\n        raw = cell.get(\"data-order\")\n        if isinstance(raw, str) and raw.strip():\n>           return float(raw)\n                   ^^^^^^^^^^\nE           ValueError: could not convert string to float: 'null'\n\nsrc/psx_mcp/sources/kse100.py:150: ValueError\n\nThe above exception was the direct cause of the following exception:\n\nfixturedef = <FixtureDef argname='kse100_snapshot' scope='session' baseid='tests/live'>\nrequest = <SubRequest 'kse100_snapshot' for <Function test_sector_index_sanity>>\n\n    @pytest.hookimpl(wrapper=True)\n    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:\n        if (\n            fixturedef.argname == \"event_loop_policy\"\n            and fixturedef.func.__module__ != __name__\n        ):\n            warnings.warn(\n                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),\n            )\n        asyncio_mode = _get_asyncio_mode(request.config)\n        if not _is_asyncio_fixture_function(fixturedef.func):\n            if asyncio_mode == Mode.STRICT:\n                # Ignore async fixtures without explicit asyncio mark in strict mode\n                # This applies to pytest_trio fixtures, for example\n                return (yield)\n            if not _is_coroutine_or_asyncgen(fixturedef.func):\n>               return (yield)\n                        ^^^^^\n\n.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:936: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/live/conftest.py:112: in kse100_snapshot\n    return asyncio.run(_fetch_kse100())\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/runners.py:204: in run\n    return runner.run(main)\n           ^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/runners.py:127: in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\ntests/live/conftest.py:69: in _fetch_kse100\n    return await source.get_kse100_snapshot()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <psx_mcp.sources.kse100.KSE100Source object at 0x759e9bbdfa10>\n\n    async def get_kse100_snapshot(self) -> KSE100Snapshot:\n        response = await self._http.get(KSE100_URL)\n    \n        if response.status_code == 404:\n            raise QuoteSourceError(\n                ErrorKind.SOURCE_UNAVAILABLE,\n                \"The PSX KSE-100 constituents page was no",
             "where": "tests/live/test_live_suite.py::test_sector_index_sanity::setup"
           }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "live",
+      "run_id": "run-20261212T033518Z-c7ec87",
+      "started_at": "2026-12-12T03:34:07.864124Z",
+      "finished_at": "2026-12-12T03:35:18.153220Z",
+      "duration_ms": 70289,
+      "mode": "live",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "1.0.0",
+        "git_sha": "93d128c",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "pass_rate": 1.0
+      },
+      "cases": [
+        {
+          "id": "live.kse100_coverage",
+          "tool": "get_quote",
+          "description": "Every committed KSE-100 symbol yields a parsed company-page quote",
+          "status": "passed",
+          "duration_ms": 60061,
+          "error": null
+        },
+        {
+          "id": "live.cross_source_drift",
+          "tool": "get_quote",
+          "description": "Data Portal quotes stay within tolerance of the main-site market summary",
+          "status": "passed",
+          "duration_ms": 2493,
+          "error": null
+        },
+        {
+          "id": "live.large_cap_financials",
+          "tool": "get_company_financials",
+          "description": "Large-cap company pages still expose plausible EPS, P/E, and market cap",
+          "status": "passed",
+          "duration_ms": 4488,
+          "error": null
+        },
+        {
+          "id": "live.sector_index_sanity",
+          "tool": "get_sector_performance",
+          "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
+          "status": "passed",
+          "duration_ms": 781,
+          "error": null
         }
       ]
     }
