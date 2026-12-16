@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "live",
-  "updated_at": "2026-12-16T04:51:49.468773Z",
+  "updated_at": "2026-12-16T20:01:27.220107Z",
   "runs": [
     {
       "schema_version": 1,
@@ -645,6 +645,68 @@
           "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
           "status": "passed",
           "duration_ms": 2430,
+          "error": null
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "live",
+      "run_id": "run-20261216T200127Z-1a8978",
+      "started_at": "2026-12-16T19:59:29.692189Z",
+      "finished_at": "2026-12-16T20:01:27.220107Z",
+      "duration_ms": 117528,
+      "mode": "live",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "1.0.0",
+        "git_sha": "bc32e45",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "pass_rate": 0.75
+      },
+      "cases": [
+        {
+          "id": "live.kse100_coverage",
+          "tool": "get_quote",
+          "description": "Every committed KSE-100 symbol yields a parsed company-page quote",
+          "status": "passed",
+          "duration_ms": 102077,
+          "error": null
+        },
+        {
+          "id": "live.cross_source_drift",
+          "tool": "get_quote",
+          "description": "Data Portal quotes stay within tolerance of the main-site market summary",
+          "status": "failed",
+          "duration_ms": 2949,
+          "error": {
+            "type": "psx_mcp.errors.QuoteSourceError",
+            "message": "self = <psx_mcp.sources.http.PoliteHttpClient object at 0x7cbf301d3ed0>\nurl = 'https://www.psx.com.pk/market-summary/', deadline = 170.06551488\n\n    async def _ensure_robots(self, url: str, deadline: float) -> None:\n        if self._robots_checked:\n            return\n    \n        async with self._robots_lock:\n            if self._robots_checked:\n                return\n    \n            robots_url = _robots_url(url)\n            try:\n>               response = await self._fetch(robots_url, accept=\"text/plain\", deadline=deadline)\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nsrc/psx_mcp/sources/http.py:220: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <psx_mcp.sources.http.PoliteHttpClient object at 0x7cbf301d3ed0>\nurl = 'https://www.psx.com.pk/robots.txt', accept = 'text/plain', headers = None\ndeadline = 170.06551488\n\n    async def _fetch(\n        self,\n        url: str,\n        *,\n        accept: str,\n        headers: Mapping[str, str] | None = None,\n        deadline: float,\n    ) -> httpx.Response:\n        attempt = 0\n        transport_failures = 0\n        while True:\n            attempt += 1\n            try:\n                response = await self._request(\n                    url, accept=accept, headers=headers, deadline=deadline\n                )\n            except (httpx.TransportError, TimeoutError) as exc:\n                transport_failures += 1\n                if (\n                    attempt >= self.policy.max_attempts\n                    or transport_failures > self.policy.max_transport_retries\n                ):\n                    raise QuoteSourceError(\n                        ErrorKind.SOURCE_UNAVAILABLE,\n                        (\n                            f\"Network error contacting the source ({type(exc).__name__}) \"\n                            f\"after {attempt} {_attempt_word(attempt)} with exponential backoff.\"\n                        ),\n                    ) from exc\n                await self._backoff(attempt)\n                continue\n    \n            status = response.status_code\n            if status == 429:\n                if attempt >= self.policy.max_attempts:\n                    raise QuoteSourceError(\n                        ErrorKind.RATE_LIMITED,\n                        (\n                            f\"Source rate-limited the request (HTTP 429) after {attempt} \"\n                            f\"{_attempt_word(attempt)} with exponential backoff.\"\n                        ),\n                    )\n                await self._backoff(attempt)\n                continue\n    \n            if 500 <= status <= 599:\n                if attempt >= self.policy.max_attempts:\n>                   raise QuoteSourceError(\n                        ErrorKind.SOURCE_UNAVAILABLE,\n                        (\n                            f\"Source returned HTTP {status} after {attempt} \"\n                            f\"{_attempt_word(attempt)} with exponential backoff.\"\n                        ),\n                    )\nE                   psx_mcp.errors.QuoteSourceError: Source returned HTTP 502 after 3 attempts with exponential backoff.\n\nsrc/psx_mcp/sources/http.py:195: QuoteSourceError\n\nThe above exception was the direct cause of the following exception:\n\nfixturedef = <FixtureDef argname='market_summary' scope='session' baseid='tests/live'>\nrequest = <SubRequest 'market_summary' for <Function test_cross_source_price_drift>>\n\n    @pytest.hookimpl(wrapper=True)\n    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:\n        if (\n            fixturedef.argname == \"event_loop_policy\"\n            and fixturedef.func.__module__ != __name__\n        ):\n            warnings.warn(\n                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),\n            )\n        asyncio_mode = _get_asyncio_mode(request.config)\n        if not _is_asyncio_fixture_function(fixturedef.func):\n            if asyncio_mode =",
+            "where": "tests/live/test_live_suite.py::test_cross_source_price_drift::setup"
+          }
+        },
+        {
+          "id": "live.large_cap_financials",
+          "tool": "get_company_financials",
+          "description": "Large-cap company pages still expose plausible EPS, P/E, and market cap",
+          "status": "passed",
+          "duration_ms": 6391,
+          "error": null
+        },
+        {
+          "id": "live.sector_index_sanity",
+          "tool": "get_sector_performance",
+          "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
+          "status": "passed",
+          "duration_ms": 2891,
           "error": null
         }
       ]
