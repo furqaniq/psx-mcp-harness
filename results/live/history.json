@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "live",
-  "updated_at": "2026-12-17T16:48:52.486525Z",
+  "updated_at": "2026-12-18T16:27:04.115416Z",
   "runs": [
     {
       "schema_version": 1,
@@ -765,6 +765,64 @@
           "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
           "status": "passed",
           "duration_ms": 2248,
+          "error": null
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "live",
+      "run_id": "run-20261218T162704Z-fbbfaf",
+      "started_at": "2026-12-18T16:25:43.560663Z",
+      "finished_at": "2026-12-18T16:27:04.115416Z",
+      "duration_ms": 80555,
+      "mode": "live",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "1.0.0",
+        "git_sha": "4303bd3",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "pass_rate": 1.0
+      },
+      "cases": [
+        {
+          "id": "live.kse100_coverage",
+          "tool": "get_quote",
+          "description": "Every committed KSE-100 symbol yields a parsed company-page quote",
+          "status": "passed",
+          "duration_ms": 69647,
+          "error": null
+        },
+        {
+          "id": "live.cross_source_drift",
+          "tool": "get_quote",
+          "description": "Data Portal quotes stay within tolerance of the main-site market summary",
+          "status": "passed",
+          "duration_ms": 2525,
+          "error": null
+        },
+        {
+          "id": "live.large_cap_financials",
+          "tool": "get_company_financials",
+          "description": "Large-cap company pages still expose plausible EPS, P/E, and market cap",
+          "status": "passed",
+          "duration_ms": 4956,
+          "error": null
+        },
+        {
+          "id": "live.sector_index_sanity",
+          "tool": "get_sector_performance",
+          "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
+          "status": "passed",
+          "duration_ms": 795,
           "error": null
         }
       ]
