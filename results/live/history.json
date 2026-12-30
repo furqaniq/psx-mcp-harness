@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "live",
-  "updated_at": "2026-12-29T18:13:29.441885Z",
+  "updated_at": "2026-12-30T23:09:18.970557Z",
   "runs": [
     {
       "schema_version": 1,
@@ -1230,6 +1230,80 @@
           "status": "passed",
           "duration_ms": 496,
           "error": null
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "live",
+      "run_id": "run-20261230T230918Z-a63b1d",
+      "started_at": "2026-12-30T23:08:20.504236Z",
+      "finished_at": "2026-12-30T23:09:18.970557Z",
+      "duration_ms": 58466,
+      "mode": "live",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "1.0.0",
+        "git_sha": "1700c4b",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 4,
+        "passed": 0,
+        "failed": 4,
+        "skipped": 0,
+        "pass_rate": 0.0
+      },
+      "cases": [
+        {
+          "id": "live.kse100_coverage",
+          "tool": "get_quote",
+          "description": "Every committed KSE-100 symbol yields a parsed company-page quote",
+          "status": "failed",
+          "duration_ms": 49887,
+          "error": {
+            "type": "AssertionError",
+            "message": "live_quotes = {'ABL': QuoteOutcome(price=None, error='QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be...or contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.'), ...}\ncoverage_symbols = ('ABL', 'ABOT', 'AGP', 'AHCL', 'AICL', 'AIRLINK', ...)\n\n    @pytest.mark.live(\n        tool=\"get_quote\",\n        case=\"live.kse100_coverage\",\n        description=\"Every committed KSE-100 symbol yields a parsed company-page quote\",\n    )\n    def test_kse100_quote_coverage(\n        live_quotes: dict[str, QuoteOutcome],\n        coverage_symbols: tuple[str, ...],\n    ) -> None:\n        outcomes = {symbol: result.error for symbol, result in live_quotes.items()}\n        report = summarize_coverage(coverage_symbols, outcomes)\n        minimum = env_float(\"PSX_LIVE_COVERAGE_MIN_PASS_PERCENT\", 95.0)\n    \n        print(report.summary())\n        assert report.attempted == len(coverage_symbols), (\n            f\"{report.summary()}; the fixture attempted a different symbol set\"\n        )\n        assert report.pass_percent is not None, report.summary()\n>       assert report.pass_percent >= minimum, (\n            f\"{report.summary()}; required >= {minimum:.1f}%; failures: {report.failure_detail()}\"\n        )\nE       AssertionError: coverage 0/100 attempted quotes passed (0.0%), 100 failed, 0 skipped of 100 symbols; required >= 95.0%; failures: ABL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; ABOT: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; AGP: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; AHCL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; AICL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; AIRLINK: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; AKBL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; APL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; ATLH: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; ATRL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; BAFL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.; BAHL: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2",
+            "where": "tests/live/test_live_suite.py::test_kse100_quote_coverage::call"
+          }
+        },
+        {
+          "id": "live.cross_source_drift",
+          "tool": "get_quote",
+          "description": "Data Portal quotes stay within tolerance of the main-site market summary",
+          "status": "failed",
+          "duration_ms": 2549,
+          "error": {
+            "type": "AssertionError",
+            "message": "live_quotes = {'ABL': QuoteOutcome(price=None, error='QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be...or contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.'), ...}\nmarket_summary = MarketSummarySnapshot(rows=[MarketSummaryRow(symbol='IMAGE', name='Image Pakistan', previous_close=21.33, open=21.44, ...y Ltd', previous_close=81.48, open=73.33, high=89.49, low=73.33, price=81.48, change=0.0, volume=7)], sector_tables=43)\n\n    @pytest.mark.live(\n        tool=\"get_quote\",\n        case=\"live.cross_source_drift\",\n        description=\"Data Portal quotes stay within tolerance of the main-site market summary\",\n    )\n    def test_cross_source_price_drift(\n        live_quotes: dict[str, QuoteOutcome],\n        market_summary: MarketSummarySnapshot,\n    ) -> None:\n        primary = {\n            symbol: result.price for symbol, result in live_quotes.items() if result.price is not None\n        }\n        secondary = {row.symbol: row.price for row in market_summary.rows}\n        available = sorted(primary)\n        limit = env_int(\"PSX_LIVE_DRIFT_SAMPLE\", 10)\n        sample = [symbol for symbol in DRIFT_SAMPLE if symbol in primary][:limit]\n        if len(sample) < limit:\n            sample.extend(symbol for symbol in available if symbol not in sample)\n            sample = sample[:limit]\n    \n        print(f\"drift sample: {', '.join(sample) if sample else 'none'}\")\n>       assert sample, \"no symbol produced a primary quote for the drift check\"\nE       AssertionError: no symbol produced a primary quote for the drift check\nE       assert []\n\ntests/live/test_live_suite.py:95: AssertionError",
+            "where": "tests/live/test_live_suite.py::test_cross_source_price_drift::call"
+          }
+        },
+        {
+          "id": "live.large_cap_financials",
+          "tool": "get_company_financials",
+          "description": "Large-cap company pages still expose plausible EPS, P/E, and market cap",
+          "status": "failed",
+          "duration_ms": 3040,
+          "error": {
+            "type": "AssertionError",
+            "message": "financials_results = {'OGDC': 'QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error cont...ror contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.', ...}\n\n    @pytest.mark.live(\n        tool=\"get_company_financials\",\n        case=\"live.large_cap_financials\",\n        description=\"Large-cap company pages still expose plausible EPS, P/E, and market cap\",\n    )\n    def test_large_cap_financials_spot_check(\n        financials_results: dict[str, CompanyFinancials | str],\n    ) -> None:\n        failures: list[str] = []\n        for symbol, result in financials_results.items():\n            if not isinstance(result, CompanyFinancials):\n                failures.append(f\"{symbol}: {result}\")\n                continue\n            if result.symbol != symbol:\n                failures.append(f\"{symbol}: parsed as {result.symbol}\")\n                continue\n            problems = _financials_problems(result)\n            if problems:\n                failures.append(f\"{symbol}: {'; '.join(problems)}\")\n    \n        print(f\"financials cases: {len(financials_results)}\")\n        assert financials_results, \"no financials symbols were configured\"\n>       assert not failures, (\n            f\"{len(failures)}/{len(financials_results)} financials cases failed: \"\n            + \" | \".join(failures)\n        )\nE       AssertionError: 5/5 financials cases failed: OGDC: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape. | LUCK: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape. | MCB: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape. | ENGRO: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape. | FFC: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.\nE       assert not ['OGDC: QuoteSourceError: robots.txt at https://dps.psx.com.pk/robots.txt could not be retrieved (Network error contac...rk error contacting the source (RemoteProtocolError) after 2 attempts with exponential backoff.); refusing to scrape.']\n\ntests/live/test_live_suite.py:131: AssertionError",
+            "where": "tests/live/test_live_suite.py::test_large_cap_financials_spot_check::call"
+          }
+        },
+        {
+          "id": "live.sector_index_sanity",
+          "tool": "get_sector_performance",
+          "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
+          "status": "failed",
+          "duration_ms": 261,
+          "error": {
+            "type": "psx_mcp.errors.QuoteSourceError",
+            "message": "@contextlib.contextmanager\n    def map_httpcore_exceptions() -> typing.Iterator[None]:\n        global HTTPCORE_EXC_MAP\n        if len(HTTPCORE_EXC_MAP) == 0:\n            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()\n        try:\n>           yield\n\n.venv/lib/python3.14/site-packages/httpx/_transports/default.py:101: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n.venv/lib/python3.14/site-packages/httpx/_transports/default.py:394: in handle_async_request\n    resp = await self._pool.handle_async_request(req)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/connection_pool.py:256: in handle_async_request\n    raise exc from None\n.venv/lib/python3.14/site-packages/httpcore/_async/connection_pool.py:236: in handle_async_request\n    response = await connection.handle_async_request(\n.venv/lib/python3.14/site-packages/httpcore/_async/connection.py:103: in handle_async_request\n    return await self._connection.handle_async_request(request)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:136: in handle_async_request\n    raise exc\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:106: in handle_async_request\n    ) = await self._receive_response_headers(**kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:177: in _receive_response_headers\n    event = await self._receive_event(timeout=timeout)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <AsyncHTTP11Connection ['https://dps.psx.com.pk:443', CLOSED, Request Count: 1]>\ntimeout = 20.0\n\n    async def _receive_event(\n        self, timeout: float | None = None\n    ) -> h11.Event | type[h11.PAUSED]:\n        while True:\n            with map_exceptions({h11.RemoteProtocolError: RemoteProtocolError}):\n                event = self._h11_state.next_event()\n    \n            if event is h11.NEED_DATA:\n                data = await self._network_stream.read(\n                    self.READ_NUM_BYTES, timeout=timeout\n                )\n    \n                # If we feed this case through h11 we'll raise an exception like:\n                #\n                #     httpcore.RemoteProtocolError: can't handle event type\n                #     ConnectionClosed when role=SERVER and state=SEND_RESPONSE\n                #\n                # Which is accurate, but not very informative from an end-user\n                # perspective. Instead we handle this case distinctly and treat\n                # it as a ConnectError.\n                if data == b\"\" and self._h11_state.their_state == h11.SEND_RESPONSE:\n                    msg = \"Server disconnected without sending a response.\"\n>                   raise RemoteProtocolError(msg)\nE                   httpcore.RemoteProtocolError: Server disconnected without sending a response.\n\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:231: RemoteProtocolError\n\nThe above exception was the direct cause of the following exception:\n\nself = <psx_mcp.sources.http.PoliteHttpClient object at 0x7fa49fb84510>\nurl = 'https://dps.psx.com.pk/robots.txt', accept = 'text/plain', headers = None\ndeadline = 215.508423443\n\n    async def _fetch(\n        self,\n        url: str,\n        *,\n        accept: str,\n        headers: Mapping[str, str] | None = None,\n        deadline: float,\n    ) -> httpx.Response:\n        attempt = 0\n        transport_failures = 0\n        while True:\n            attempt += 1\n            try:\n>               response = await self._request(\n                    url, accept=accept, headers=headers, deadline=deadline\n                )\n\nsrc/psx_mcp/sources/http.py:161: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nsrc/psx_mcp/sources/http.py:265: in _request\n    return await self._get_client().get",
+            "where": "tests/live/test_live_suite.py::test_sector_index_sanity::setup"
+          }
         }
       ]
     }
