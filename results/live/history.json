@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "harness": "live",
-  "updated_at": "2026-12-30T23:09:18.970557Z",
+  "updated_at": "2026-12-31T18:01:29.745724Z",
   "runs": [
     {
       "schema_version": 1,
@@ -1304,6 +1304,68 @@
             "message": "@contextlib.contextmanager\n    def map_httpcore_exceptions() -> typing.Iterator[None]:\n        global HTTPCORE_EXC_MAP\n        if len(HTTPCORE_EXC_MAP) == 0:\n            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()\n        try:\n>           yield\n\n.venv/lib/python3.14/site-packages/httpx/_transports/default.py:101: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n.venv/lib/python3.14/site-packages/httpx/_transports/default.py:394: in handle_async_request\n    resp = await self._pool.handle_async_request(req)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/connection_pool.py:256: in handle_async_request\n    raise exc from None\n.venv/lib/python3.14/site-packages/httpcore/_async/connection_pool.py:236: in handle_async_request\n    response = await connection.handle_async_request(\n.venv/lib/python3.14/site-packages/httpcore/_async/connection.py:103: in handle_async_request\n    return await self._connection.handle_async_request(request)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:136: in handle_async_request\n    raise exc\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:106: in handle_async_request\n    ) = await self._receive_response_headers(**kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:177: in _receive_response_headers\n    event = await self._receive_event(timeout=timeout)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <AsyncHTTP11Connection ['https://dps.psx.com.pk:443', CLOSED, Request Count: 1]>\ntimeout = 20.0\n\n    async def _receive_event(\n        self, timeout: float | None = None\n    ) -> h11.Event | type[h11.PAUSED]:\n        while True:\n            with map_exceptions({h11.RemoteProtocolError: RemoteProtocolError}):\n                event = self._h11_state.next_event()\n    \n            if event is h11.NEED_DATA:\n                data = await self._network_stream.read(\n                    self.READ_NUM_BYTES, timeout=timeout\n                )\n    \n                # If we feed this case through h11 we'll raise an exception like:\n                #\n                #     httpcore.RemoteProtocolError: can't handle event type\n                #     ConnectionClosed when role=SERVER and state=SEND_RESPONSE\n                #\n                # Which is accurate, but not very informative from an end-user\n                # perspective. Instead we handle this case distinctly and treat\n                # it as a ConnectError.\n                if data == b\"\" and self._h11_state.their_state == h11.SEND_RESPONSE:\n                    msg = \"Server disconnected without sending a response.\"\n>                   raise RemoteProtocolError(msg)\nE                   httpcore.RemoteProtocolError: Server disconnected without sending a response.\n\n.venv/lib/python3.14/site-packages/httpcore/_async/http11.py:231: RemoteProtocolError\n\nThe above exception was the direct cause of the following exception:\n\nself = <psx_mcp.sources.http.PoliteHttpClient object at 0x7fa49fb84510>\nurl = 'https://dps.psx.com.pk/robots.txt', accept = 'text/plain', headers = None\ndeadline = 215.508423443\n\n    async def _fetch(\n        self,\n        url: str,\n        *,\n        accept: str,\n        headers: Mapping[str, str] | None = None,\n        deadline: float,\n    ) -> httpx.Response:\n        attempt = 0\n        transport_failures = 0\n        while True:\n            attempt += 1\n            try:\n>               response = await self._request(\n                    url, accept=accept, headers=headers, deadline=deadline\n                )\n\nsrc/psx_mcp/sources/http.py:161: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nsrc/psx_mcp/sources/http.py:265: in _request\n    return await self._get_client().get",
             "where": "tests/live/test_live_suite.py::test_sector_index_sanity::setup"
           }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "harness": "live",
+      "run_id": "run-20261231T180129Z-d234a0",
+      "started_at": "2026-12-31T17:59:40.253554Z",
+      "finished_at": "2026-12-31T18:01:29.745724Z",
+      "duration_ms": 109492,
+      "mode": "live",
+      "environment": {
+        "python": "3.14.4",
+        "platform": "linux-x86_64",
+        "package_version": "1.0.0",
+        "git_sha": "f0e14af",
+        "git_dirty": false,
+        "ci": true
+      },
+      "summary": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "pass_rate": 0.75
+      },
+      "cases": [
+        {
+          "id": "live.kse100_coverage",
+          "tool": "get_quote",
+          "description": "Every committed KSE-100 symbol yields a parsed company-page quote",
+          "status": "passed",
+          "duration_ms": 94983,
+          "error": null
+        },
+        {
+          "id": "live.cross_source_drift",
+          "tool": "get_quote",
+          "description": "Data Portal quotes stay within tolerance of the main-site market summary",
+          "status": "failed",
+          "duration_ms": 2725,
+          "error": {
+            "type": "AssertionError",
+            "message": "live_quotes = {'ABL': QuoteOutcome(price=172.72, error=None), 'ABOT': QuoteOutcome(price=1047.32, error=None), 'AGP': QuoteOutcome(price=148.43, error=None), 'AHCL': QuoteOutcome(price=13.07, error=None), ...}\nmarket_summary = MarketSummarySnapshot(rows=[MarketSummaryRow(symbol='IMAGE', name='Image Pakistan', previous_close=21.2, open=21.37, h...ational', previous_close=22.0, open=24.2, high=24.2, low=24.19, price=24.2, change=2.2, volume=502)], sector_tables=43)\n\n    @pytest.mark.live(\n        tool=\"get_quote\",\n        case=\"live.cross_source_drift\",\n        description=\"Data Portal quotes stay within tolerance of the main-site market summary\",\n    )\n    def test_cross_source_price_drift(\n        live_quotes: dict[str, QuoteOutcome],\n        market_summary: MarketSummarySnapshot,\n    ) -> None:\n        primary = {\n            symbol: result.price for symbol, result in live_quotes.items() if result.price is not None\n        }\n        secondary = {row.symbol: row.price for row in market_summary.rows}\n        available = sorted(primary)\n        limit = env_int(\"PSX_LIVE_DRIFT_SAMPLE\", 10)\n        sample = [symbol for symbol in DRIFT_SAMPLE if symbol in primary][:limit]\n        if len(sample) < limit:\n            sample.extend(symbol for symbol in available if symbol not in sample)\n            sample = sample[:limit]\n    \n        print(f\"drift sample: {', '.join(sample) if sample else 'none'}\")\n        assert sample, \"no symbol produced a primary quote for the drift check\"\n    \n        report = compare_prices(\n            primary,\n            secondary,\n            symbols=sample,\n            absolute_tolerance=env_float(\"PSX_LIVE_DRIFT_ABSOLUTE\", 0.50),\n            relative_tolerance=env_float(\"PSX_LIVE_DRIFT_RELATIVE\", 0.01),\n        )\n        print(report.summary())\n        assert not report.missing, f\"symbols missing from a source: {report.missing}\"\n>       assert not report.violations, f\"{report.summary()}; {report.violation_detail()}\"\nE       AssertionError: cross-source drift 8/10 within tolerance, 2/10 violations, 0 missing; OGDC: primary 273.88 vs secondary 277.34, difference 3.46 (1.25%) > tolerance 2.77; LUCK: primary 411.72 vs secondary 406.68, difference 5.04 (1.24%) > tolerance 4.07\nE       assert not (PriceDrift(symbol='OGDC', primary_price=273.88, secondary_price=277.34, tolerance=2.7733999999999996), PriceDrift(symbol='LUCK', primary_price=411.72, secondary_price=406.68, tolerance=4.0668))\nE        +  where (PriceDrift(symbol='OGDC', primary_price=273.88, secondary_price=277.34, tolerance=2.7733999999999996), PriceDrift(symbol='LUCK', primary_price=411.72, secondary_price=406.68, tolerance=4.0668)) = DriftReport(comparisons=(PriceDrift(symbol='OGDC', primary_price=273.88, secondary_price=277.34, tolerance=2.773399999...0003), PriceDrift(symbol='PSO', primary_price=339.6, secondary_price=339.6, tolerance=3.3960000000000004)), missing=()).violations\n\ntests/live/test_live_suite.py:106: AssertionError",
+            "where": "tests/live/test_live_suite.py::test_cross_source_price_drift::call"
+          }
+        },
+        {
+          "id": "live.large_cap_financials",
+          "tool": "get_company_financials",
+          "description": "Large-cap company pages still expose plausible EPS, P/E, and market cap",
+          "status": "passed",
+          "duration_ms": 6329,
+          "error": null
+        },
+        {
+          "id": "live.sector_index_sanity",
+          "tool": "get_sector_performance",
+          "description": "Live KSE-100 rows produce complete, plausible sector aggregates",
+          "status": "passed",
+          "duration_ms": 2967,
+          "error": null
         }
       ]
     }
